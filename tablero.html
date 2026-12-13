@@ -101,7 +101,7 @@ document.getElementById("ops").innerHTML = `<tr><th class="t">Hora (Mérida)</th
  : `<tr><td class="t" colspan="7">Todavía no hay operaciones.</td></tr>`);
 
 // Bitácora
-const ICON={"aprendió":"🧠","copió":"🤝","expulsado":"🚪","rebasó":"🏁","murió":"☠","nació":"🐣","premio":"🏆"};
+const ICON={"aprendió":"🧠","copió":"🤝","expulsado":"🚪","rebasó":"🏁","hambre":"🍽️","meta cumplida":"🤩","frustrado":"😞","murió":"☠","nació":"🐣","premio":"🏆"};
 document.getElementById("bitacora").innerHTML = `<tr><th class="t">Hora (Mérida)</th><th class="t">Evento</th><th class="t">Bot</th><th class="t">Detalle</th></tr>` +
  (D.bitacora.length? D.bitacora.map(b=>`<tr><td class="t" style="white-space:nowrap">${fh(b.t)}</td><td class="t" style="white-space:nowrap">${ICON[b.evento]||""} ${b.evento}</td><td class="t" style="white-space:nowrap">${COL[b.bot]?SW(b.bot):""}${b.bot}</td><td class="t desc" style="font-size:12px">${b.texto}</td></tr>`).join("")
  : `<tr><td class="t" colspan="4">Todavía no hay eventos. La primera práctica es al llegar las 18:00 (Mérida).</td></tr>`);
