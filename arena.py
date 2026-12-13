@@ -38,8 +38,12 @@ COSTO_CORTO_ANUAL = {"cripto": 0.1095, "bolsa": 0.03}   # apostar a la baja: ~0.
 YAHOO     = "https://query1.finance.yahoo.com/v8/finance/chart/"
 HORA_MS   = 3600 * 1000
 CAPITAL   = 10000.0
-COMISION  = 0.0010
-DESLIZ    = 0.0005
+# Costos por operación. La cuenta de Patrick no cobra comisión en bolsa (desde 13-dic-2026); queda el diferencial de precio.
+COMISION_M = {"bolsa": 0.0,    "cripto": 0.0010}
+DESLIZ_M   = {"bolsa": 0.0002, "cripto": 0.0005}
+def costos(s):
+    m = "cripto" if s in CRIPTO else "bolsa"
+    return COMISION_M[m], DESLIZ_M[m]
 MULTA     = 0.0005               # multa por flojo: 0.05% de su dinero...
 MULTA_H   = 3                    # ...cada 3 horas seguidas sin operar (solo cuentan horas con su mercado abierto)
 MULTAS_ACTIVAS = True            # el examen las apaga: la multa es regla del juego, no un costo real
@@ -362,6 +366,7 @@ def vender(bot, s, precio, t, motivo="", q=None):
     tiene = bot["pos"][s]
     if tiene <= 0: return None
     q = tiene if q is None else min(q, tiene)
+    COMISION, DESLIZ = costos(s)
     frac = q / tiene; p = precio * (1 - DESLIZ); bruto = q * p; com = bruto * COMISION; neto = bruto - com
     costo_parte = bot["costo"][s] * frac; ganancia = neto - costo_parte
     bot["efectivo"] += neto; bot["comisiones"] += com
@@ -374,6 +379,7 @@ def vender(bot, s, precio, t, motivo="", q=None):
 def comprar(bot, s, precio, t, monto):
     monto = min(monto, bot["efectivo"])
     if monto < 10: return
+    COMISION, DESLIZ = costos(s)
     p = precio * (1 + DESLIZ); com = monto * COMISION
     bot["efectivo"] -= monto; bot["comisiones"] += com
     bot["pos"][s] += (monto - com) / p; bot["costo"][s] += monto
@@ -382,6 +388,7 @@ def comprar(bot, s, precio, t, monto):
 def abrir_corto(bot, s, precio, t, monto):
     """Apuesta a la baja: 'vende prestado' y luego tendrá que recomprar. Gana si el precio baja."""
     if monto < 10: return
+    COMISION, DESLIZ = costos(s)
     p = precio * (1 - DESLIZ); com = monto * COMISION; q = monto / p
     bot["efectivo"] += monto - com; bot["comisiones"] += com
     bot["pos"][s] -= q; bot["costo"][s] += monto - com          # costo = lo que recibió al abrir
@@ -390,6 +397,7 @@ def abrir_corto(bot, s, precio, t, monto):
 def cerrar_corto(bot, s, precio, t, motivo=""):
     q = -bot["pos"][s]
     if q <= 0: return None
+    COMISION, DESLIZ = costos(s)
     p = precio * (1 + DESLIZ); recompra = q * p; com = recompra * COMISION
     ganancia = bot["costo"][s] - recompra - com
     bot["efectivo"] -= recompra + com; bot["comisiones"] += com
