@@ -1,14 +1,14 @@
-# Corre la arena de bots cada hora en los servidores de GitHub (no depende de ninguna PC).
-# Solo lee precios públicos (Yahoo Finance y Binance). No usa claves ni se conecta a ninguna cuenta de inversión.
+﻿# Corre la arena de bots cada hora en los servidores de GitHub (no depende de ninguna PC).
+# Solo lee precios pÃºblicos (Yahoo Finance y Binance). No usa claves ni se conecta a ninguna cuenta de inversiÃ³n.
 name: Arena de bots
 
 on:
   schedule:
     - cron: "7 * * * *"        # cada hora, al minuto 7 (GitHub a veces se retrasa; la arena se pone al corriente sola)
-  workflow_dispatch:            # botón "Run workflow" para correrla a mano
+  workflow_dispatch:            # botÃ³n "Run workflow" para correrla a mano
 
 permissions:
-  contents: write               # para guardar el estado y las páginas actualizadas
+  contents: write               # para guardar el estado y las pÃ¡ginas actualizadas
 
 concurrency:
   group: arena
@@ -19,8 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Avanzar la arena
@@ -30,5 +30,5 @@ jobs:
           git config user.name "arena-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add arena_estado.json vida.html tablero.html examen.html examen_monos.json examen_datos.json
-          git diff --cached --quiet || git commit -m "Arena: actualización $(date -u +'%Y-%m-%d %H:%M') UTC"
+          git diff --cached --quiet || git commit -m "Arena: actualizaciÃ³n $(date -u +'%Y-%m-%d %H:%M') UTC"
           git push
