@@ -40,6 +40,9 @@ HORA_MS   = 3600 * 1000
 CAPITAL   = 10000.0
 COMISION  = 0.0010
 DESLIZ    = 0.0005
+MULTA     = 0.0005               # multa por flojo: 0.05% de su dinero...
+MULTA_H   = 3                    # ...cada 3 horas seguidas sin operar (solo cuentan horas con su mercado abierto)
+COPIAS    = 3                    # intentos diarios de copiarle algo a un bot que va mejor
 MUERTE    = 0.20                 # muere al llegar a -80% (le queda 20% de su capital)
 LUTO_H    = 24                   # horas entre una muerte y el nacimiento del reemplazo
 PRACTICA_H = 168                 # la práctica usa la última semana...
@@ -401,6 +404,19 @@ def es_cierre(o):
     return o["lado"] in ("VENTA", "CIERRA CORTO")
 
 def paso_evolutivo(bot, D, i, t, precios):
+    """Una hora de vida + la regla anti-flojera: si pasa 3 horas (con su mercado abierto) sin operar, paga multa."""
+    antes = len(bot["operaciones"])
+    _paso_evolutivo(bot, D, i, t, precios)
+    mem = bot["mem"]
+    if len(bot["operaciones"]) > antes: mem["sin_operar"] = 0; return
+    if not any(abierto(D, s, i) for s in bot["genoma"]["monedas"]): return   # su mercado está cerrado: no cuenta
+    mem["sin_operar"] = mem.get("sin_operar", 0) + 1
+    if mem["sin_operar"] >= MULTA_H:
+        m = valor(bot, precios) * MULTA
+        bot["efectivo"] -= m; bot["multas"] = bot.get("multas", 0.0) + m
+        bot.setdefault("multas_log", []).append([t, round(m, 2)]); mem["sin_operar"] = 0
+
+def _paso_evolutivo(bot, D, i, t, precios):
     """Una hora de vida de un bot evolutivo: cobra financiamiento, revisa salidas y luego entradas."""
     g, mem = bot["genoma"], bot["mem"]; dirc = g.get("direccion", "largo")
     espera = mem.setdefault("espera", {})
@@ -455,19 +471,41 @@ def practicar(g, D, i_fin):
     corte = len(curva) - VALIDA_H - 1
     return nota(curva[:corte + 1]), nota(curva[corte:])
 
+# Partes de la skill que un bot le puede copiar a otro
+PARTES = {"entrada": (["entrada"], "su señal de entrada y salida"), "filtro": (["filtro"], "su filtro de tendencia"),
+          "direccion": (["direccion"], "su dirección (comprar o apostar a la baja)"),
+          "salidas": (["stop", "toma"], "su stop y su toma de ganancia"), "tamano": (["tamano"], "el tamaño de sus apuestas"),
+          "monedas": (["monedas"], "su lista de activos"), "freno": (["freno"], "su freno tras pérdidas")}
+
 def aprender(estado, bot, D, i, t):
     if i < PRACTICA_H + 600: return
     nivel_ = nivel(valor(bot, precios_en(D, i)) / CAPITAL, False)
     rng = random.Random("%s-%d" % (bot["nombre"], t))
     base_p, base_v = practicar(bot["genoma"], D, i)
     mejor = None
-    for _ in range(INTENTOS[nivel_]):
-        cand = mutar(bot["genoma"], rng)
+    candidatos = [(mutar(bot["genoma"], rng), None) for _ in range(INTENTOS[nivel_])]
+    # Aprender de otros: probar copiarle UNA parte de su skill a alguno de los 3 bots activos que van mejor que él
+    precios = precios_en(D, i); mio = valor(bot, precios)
+    maestros = sorted([b for b in estado["bots"].values() if b["tipo"] == "evolutivo" and not b["muerto"] and b is not bot
+                       and len(b["operaciones"]) >= 4 and valor(b, precios) > mio], key=lambda b: -valor(b, precios))[:3]
+    for _ in range(COPIAS if maestros else 0):
+        m = rng.choice(maestros); parte = rng.choice(list(PARTES))
+        cand = copy.deepcopy(bot["genoma"])
+        for clave in PARTES[parte][0]: cand[clave] = copy.deepcopy(m["genoma"].get(clave))
+        cand = arreglar(cand)
+        if cand != bot["genoma"]: candidatos.append((cand, (m["nombre"], parte)))
+    for cand, origen in candidatos:
         p, v = practicar(cand, D, i)
         if p > base_p + 0.002 and v >= base_v - 0.001 and (mejor is None or p > mejor[1]):
-            mejor = (cand, p, v)
+            mejor = (cand, p, v, origen)
     bot["practicas"] += 1
-    if mejor:
+    if mejor and mejor[3]:
+        antes = describir(bot["genoma"]); maestro, parte = mejor[3]
+        bot["genoma"] = mejor[0]; bot["aprendizajes"] += 1; bot["copias"] = bot.get("copias", 0) + 1
+        estado["bitacora"].append({"t": t, "evento": "copió", "bot": bot["nombre"], "maestro": maestro,
+            "texto": "Le copió a %s %s. Antes: %s. Ahora: %s. Mejora en práctica: %+.1f pts, validación: %+.1f pts"
+                     % (maestro, PARTES[parte][1], antes, describir(mejor[0]), (mejor[1] - base_p) * 100, (mejor[2] - base_v) * 100)})
+    elif mejor:
         antes = describir(bot["genoma"])
         bot["genoma"] = mejor[0]; bot["aprendizajes"] += 1
         estado["bitacora"].append({"t": t, "evento": "aprendió", "bot": bot["nombre"],
@@ -711,7 +749,8 @@ def metricas(bot):
     return {"dinero": eq, "rend": eq / CAPITAL - 1, "caida": caida, "sharpe": sharpe, "ops": len(bot["operaciones"]),
             "aciertos": len(gan) / len(ventas) if ventas else None,
             "factor": sum(gan) / sum(per) if per and sum(per) > 0 else None,
-            "comisiones": bot["comisiones"] + bot.get("financiamiento", 0.0), "nivel": nivel(eq / CAPITAL, bot["muerto"]), "muerto": bot["muerto"],
+            "comisiones": bot["comisiones"] + bot.get("financiamiento", 0.0), "multas": bot.get("multas", 0.0),
+            "copias": bot.get("copias", 0), "nivel": nivel(eq / CAPITAL, bot["muerto"]), "muerto": bot["muerto"],
             "horas": len(bot["curva"])}
 
 def generar_tablero(estado, archivo, titulo):
@@ -767,8 +806,12 @@ def generar_vida(estado, archivo):
                                                   o.get("motivo") or "señal", "ganó" if r >= 0 else "perdió", fmt_dinero(abs(r)))
             eventos.append({"t": o["t"], "bot": n, "corto": corto, "largo": largo, "k": o["lado"],
                             "bolsa": o["moneda"] not in CRIPTO, "r": o.get("resultado")})
+        for tm, m in b.get("multas_log", []):
+            eventos.append({"t": tm, "bot": n, "k": "multa", "corto": "Multa por flojo -%s" % fmt_dinero(m),
+                            "largo": "Pagó una multa de %s por pasar 3 horas sin operar." % fmt_dinero(m)})
     cortos = {"aprendió": "¡Aprendí algo nuevo!", "murió": "Me quedé sin dinero", "nació": "¡Acabo de nacer!"}
     for e in estado["bitacora"]:
+        if e["evento"] == "copió": cortos["copió"] = "¡Le copié algo a %s!" % e.get("maestro", "otro")
         eventos.append({"t": e["t"], "bot": e["bot"], "k": e["evento"], "corto": cortos.get(e["evento"], e["evento"]),
                         "largo": "<b>%s.</b> %s" % (e["evento"].capitalize(), e["texto"])})
     eventos.sort(key=lambda e: e["t"])

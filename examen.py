@@ -89,7 +89,7 @@ def examinar(estado, D_vivo, archivo):
     t0 = time.time()
     DX = datos_examen()
     i0 = next(k for k, t in enumerate(DX["t"]) if t >= EXAMEN_INI); i1 = len(DX["t"]) - 1
-    monos_ex = monos(DX, i0, i1, "examen-%d-%d" % (EXAMEN_INI, EXAMEN_FIN))
+    monos_ex = monos(DX, i0, i1, "examen-multas-%d-%d" % (EXAMEN_INI, EXAMEN_FIN))
 
     # Periodo en vivo: monos desde el inicio de la arena hasta la última hora procesada
     j0 = next((k for k, t in enumerate(D_vivo["t"]) if t >= estado["inicio"]), None)
