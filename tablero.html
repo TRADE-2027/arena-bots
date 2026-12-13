@@ -73,7 +73,7 @@ const pct = (v,d=2) => v==null ? "—" : (v>=0?"+":"") + (v*100).toFixed(d) + "%
 const cls = v => v==null ? "" : v>0 ? "pos" : v<0 ? "neg" : "";
 const fh = ms => new Date(ms).toLocaleString("es-MX",{timeZone:"America/Merida",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
 const I = D.info;
-document.getElementById("subt").textContent = I.titulo + " · del " + fh(I.inicio) + " al " + fh(I.fin) + " (hora Mérida) · última vela: " + fh(I.ultima);
+document.getElementById("subt").textContent = I.titulo + " · del " + fh(I.inicio) + " al " + fh(I.fin) + " (hora Mérida) · última vela (cierre): " + fh(I.ultima + 3600000);
 
 // KPIs
 const vivos = D.filas.filter(f=>!f.muerto).length;
