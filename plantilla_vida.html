@@ -57,6 +57,19 @@ header p{margin:4px 0 0;max-width:52ch;color:inherit;opacity:.85;line-height:1.4
 .rombo{animation:flota 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes flota{50%{transform:translateY(-3px)}}
 
+/* ---- Carrera de premios ---- */
+#carrera{max-width:1400px;margin:14px auto 0;padding:0 24px}
+#carrera h2{margin:0 0 8px;font-size:1.35rem}
+#metas{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.meta{background:rgba(255,255,255,.92);color:var(--tinta);border-radius:12px;padding:12px 14px;border-top:5px solid var(--m)}
+.meta .med{font-size:1.7rem;line-height:1}
+.meta h3{margin:4px 0 2px;font-size:1.05rem}
+.meta p{margin:4px 0 0;font-size:.85rem;line-height:1.4}
+.meta .quien{font-weight:600}
+.meta .barra{height:8px;background:#ece8dd;border-radius:4px;margin-top:8px;overflow:hidden}
+.meta .barra i{display:block;height:100%;background:var(--m)}
+.meta.ganada{background:#fffbe8}
+
 /* ---- Lista de vecinos ---- */
 #lista{max-width:1400px;margin:14px auto 0;padding:0 24px}
 #lista h2{margin:0 0 8px;font-size:1.35rem}
@@ -129,6 +142,10 @@ header p{margin:4px 0 0;max-width:52ch;color:inherit;opacity:.85;line-height:1.4
   <div id="gente"></div>
 </div></div>
 
+<section id="carrera" aria-labelledby="t-carrera">
+  <h2 id="t-carrera">Carrera de premios</h2>
+  <div id="metas"></div>
+</section>
 <section id="lista" aria-labelledby="t-lista">
   <h2 id="t-lista">Los vecinos</h2>
   <div class="tabla"><table>
@@ -155,6 +172,7 @@ header p{margin:4px 0 0;max-width:52ch;color:inherit;opacity:.85;line-height:1.4
 <script>
 const D = __DATOS__;
 const CAP = D.info.capital;
+const MED = {bronce:"🥉", plata:"🥈", oro:"🥇", diamante:"💎"}, COLOR_MED = {bronce:"#b8743a", plata:"#9aa4ae", oro:"#e2b21c", diamante:"#4fc3e6"};
 const BOLSA_HORAS = D.info.bolsa_horas ? new Set(D.info.bolsa_horas) : null;   // horas en que de verdad abrió (sin festivos)
 
 // ================= NIVELES Y CASAS =================
@@ -383,7 +401,7 @@ const gente = document.getElementById("gente");
 BOTS.forEach(b => {
   const el = document.createElement("button");
   el.type = "button"; el.className = "bot"; el.setAttribute("aria-label", b.nombre);
-  el.innerHTML = `<span class="globo"></span>${figura(b)}<span class="zz">z z</span><span class="tag"><b>${b.nombre}</b><span class="num"></span></span>`;
+  el.innerHTML = `<span class="globo"></span>${figura(b)}<span class="zz">z z</span><span class="tag"><b>${b.nombre}<span class="meds"></span></b><span class="num"></span></span>`;
   el.onclick = () => abrirBio(b);
   gente.appendChild(el); b.el = el; b.rombo = el.querySelector(".rombo");
 });
@@ -449,6 +467,15 @@ function pintar(){
     const c = casa(s.nivel.n, x, y, b.pared, despierto);
     items.push({d, s: c.s}); luces.push(...c.luz);
   });
+  // estatuas de los ganadores de oro y diamante
+  (D.info.metas || []).filter(m => m.estatua).forEach((m, j) => {
+    const g = (D.info.premios || {})[m.id]; if (!g || g.t > t) return;
+    const b = BOTS.find(x => x.nombre === g.bot); if (!b) return;
+    const [x,y] = P(6.3 + j*1.4, 3.3), dorada = m.id === "diamante" ? "#f4d35e" : "#e2b21c";
+    items.push({d: 9.6 + j, s: caja(x, y, 14, 7, 16, "#e8e1cf") +
+      `<rect x="${x-4}" y="${y-38}" width="8" height="12" rx="2" fill="${dorada}"/><circle cx="${x}" cy="${y-42}" r="4.5" fill="${dorada}"/>` +
+      `<rect x="${x-26}" y="${y+6}" width="52" height="12" rx="3" fill="#fff" opacity=".9"/><text x="${x}" y="${y+15}" font-size="8.5" text-anchor="middle" fill="#333" font-weight="700">${MED[m.id]} ${b.nombre}</text>`});
+  });
   items.sort((a,b) => a.d - b.d);
   const faroles = items.filter(i => i.farol).map(i => i.farol);
   svg.innerHTML = `<defs><radialGradient id="brillo"><stop offset="0" stop-color="#ffe7a0" stop-opacity=".75"/><stop offset="1" stop-color="#ffe7a0" stop-opacity="0"/></radialGradient></defs>` +
@@ -477,13 +504,34 @@ function pintar(){
     el.style.setProperty("--k", s.bebe ? k_*.72 : k_);
     b.rombo.setAttribute("fill", s.animo);
     const num = el.querySelector(".num"); num.textContent = s.muerto ? "descansa en paz" : fmt$(s.e); num.className = "num " + (s.muerto ? "" : s.e >= CAP ? "gana" : "pierde");
+    el.querySelector(".meds").textContent = (b.medallas || []).filter(m => m.t <= t).map(m => " " + MED[m.id]).join("");
     const g = el.querySelector(".globo"); g.textContent = s.ev ? s.ev.corto : ""; g.classList.toggle("ver", !!s.ev);
   });
-  pintarLista(t, estados);
+  pintarLista(t, estados); pintarCarrera(t, estados);
   const vivos = BOTS.filter(b => { const s = estados.get(b); return s && !s.muerto; }).length;
   document.getElementById("slider").value = k;
   document.getElementById("cuenta").textContent = `Hora ${k+1} de ${HORAS.length} · ${vivos} vecinos vivos · ${muertos.length} en el panteón`;
   if (bioAbierta) abrirBio(bioAbierta, true);
+}
+
+// ================= CARRERA DE PREMIOS =================
+function pintarCarrera(t, estados){
+  const vivos = BOTS.filter(b => b.tipo === "evolutivo" && estados.get(b) && !estados.get(b).muerto);
+  const lider = vivos.sort((a,b) => estados.get(b).e - estados.get(a).e)[0];
+  const r = lider ? estados.get(lider).e / CAP : 1;
+  document.getElementById("metas").innerHTML = (D.info.metas || []).map(m => {
+    const g = (D.info.premios || {})[m.id], ganada = g && g.t <= t;
+    const premio = [m.sin_multa_d + " días sin multas", m.doble_d ? "practica el doble " + m.doble_d + " días" : "", m.hijo ? "un hijo de regalo" : "", m.estatua ? (m.id === "diamante" ? "estatua dorada" : "su estatua en la plaza") : ""].filter(Boolean).join(" · ");
+    const avance = Math.max(0, Math.min(1, (r - 1) / (m.meta - 1)));
+    return `<div class="meta ${ganada ? "ganada" : ""}" style="--m:${COLOR_MED[m.id]}">
+      <span class="med" aria-hidden="true">${MED[m.id]}</span>
+      <h3>Medalla de ${m.nombre}: llegar a +${Math.round((m.meta - 1)*100)}%</h3>
+      <p>Premio: ${premio}.</p>
+      ${ganada ? `<p class="quien">La ganó ${g.bot} el ${fh(g.t)}.</p>`
+               : `<p>Nadie la ha ganado. ${lider ? `El más cerca: <span class="quien">${lider.nombre}</span> (${pct(r - 1)}).` : ""}</p>
+                  <div class="barra" role="img" aria-label="Avance del líder: ${Math.round(avance*100)}%"><i style="width:${avance*100}%"></i></div>`}
+    </div>`;
+  }).join("");
 }
 
 // ================= LISTA DE VECINOS =================
@@ -497,7 +545,7 @@ function pintarLista(t, estados){
     const tipo = b.tipo === "fijo" ? "control fijo" : "generación " + b.generacion + (b.padre ? ", hijo de " + b.padre : ", fundador");
     return `<tr class="fila ${s.muerto ? "muerto" : ""}" tabindex="0" data-n="${b.nombre}">
       <td>${s.muerto ? "†" : i+1}</td>
-      <td><span class="quien"><span class="punto" style="background:${b.c}"></span>${b.nombre}<span class="rombito" style="background:${s.animo}" title="Ánimo"></span></span><span class="sub">${tipo}</span></td>
+      <td><span class="quien"><span class="punto" style="background:${b.c}"></span>${b.nombre}${(b.medallas || []).filter(m => m.t <= t).map(m => MED[m.id]).join("")}<span class="rombito" style="background:${s.animo}" title="Ánimo"></span></span><span class="sub">${tipo}</span></td>
       <td>${s.muerto ? "Panteón" : DONDE[s.lugar || "casa"]}</td>
       <td>${s.muerto ? "—" : s.nivel.casa + ' <span class="sub">(' + s.nivel.n + ")</span>"}</td>
       <td class="num">${fmt$(s.e)}</td>

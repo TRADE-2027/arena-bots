@@ -43,6 +43,11 @@ DESLIZ    = 0.0005
 MULTA     = 0.0005               # multa por flojo: 0.05% de su dinero...
 MULTA_H   = 3                    # ...cada 3 horas seguidas sin operar (solo cuentan horas con su mercado abierto)
 MULTAS_ACTIVAS = True            # el examen las apaga: la multa es regla del juego, no un costo real
+# Carrera de premios: cada medalla es para el PRIMER bot evolutivo que llegue a la meta (no son dinero)
+PREMIOS   = [{"id": "bronce", "nombre": "bronce", "meta": 1.05, "sin_multa_d": 3, "doble_d": 0, "hijo": False, "estatua": False},
+             {"id": "plata", "nombre": "plata", "meta": 1.10, "sin_multa_d": 5, "doble_d": 7, "hijo": False, "estatua": False},
+             {"id": "oro", "nombre": "oro", "meta": 1.20, "sin_multa_d": 7, "doble_d": 7, "hijo": True, "estatua": True},
+             {"id": "diamante", "nombre": "diamante", "meta": 1.50, "sin_multa_d": 14, "doble_d": 14, "hijo": True, "estatua": True}]
 COPIAS    = 3                    # intentos diarios de copiarle algo a un bot que va mejor
 MUERTE    = 0.20                 # muere al llegar a -80% (le queda 20% de su capital)
 LUTO_H    = 24                   # horas entre una muerte y el nacimiento del reemplazo
@@ -410,7 +415,7 @@ def paso_evolutivo(bot, D, i, t, precios):
     _paso_evolutivo(bot, D, i, t, precios)
     mem = bot["mem"]
     if not MULTAS_ACTIVAS: return
-    if len(bot["operaciones"]) > antes: mem["sin_operar"] = 0; return
+    if len(bot["operaciones"]) > antes or t < mem.get("sin_multa_hasta", 0): mem["sin_operar"] = 0; return
     if not any(abierto(D, s, i) for s in bot["genoma"]["monedas"]): return   # su mercado está cerrado: no cuenta
     mem["sin_operar"] = mem.get("sin_operar", 0) + 1
     if mem["sin_operar"] >= MULTA_H:
@@ -485,7 +490,8 @@ def aprender(estado, bot, D, i, t):
     rng = random.Random("%s-%d" % (bot["nombre"], t))
     base_p, base_v = practicar(bot["genoma"], D, i)
     mejor = None
-    candidatos = [(mutar(bot["genoma"], rng), None) for _ in range(INTENTOS[nivel_])]
+    doble = 2 if t < bot["mem"].get("doble_hasta", 0) else 1          # premio: practica el doble
+    candidatos = [(mutar(bot["genoma"], rng), None) for _ in range(INTENTOS[nivel_] * doble)]
     # Aprender de otros: probar copiarle UNA parte de su skill a alguno de los 3 bots activos que van mejor que él
     precios = precios_en(D, i); mio = valor(bot, precios)
     maestros = sorted([b for b in estado["bots"].values() if b["tipo"] == "evolutivo" and not b["muerto"] and b is not bot
@@ -694,6 +700,27 @@ def nacimientos(estado, D, i, t):
         nacer(estado, t, padre, madre, random.Random("hijo-%d-%s" % (t, padre["nombre"])), asiento,
               "Sus padres van bien (%s va en %+.1f%%)." % (padre["nombre"], (valor(padre, precios) / CAPITAL - 1) * 100))
 
+def premiar(estado, bot, eq, t, precios):
+    ganados = estado.setdefault("premios", {})
+    for p in PREMIOS:
+        if p["id"] in ganados or eq < CAPITAL * p["meta"]: continue
+        ganados[p["id"]] = {"bot": bot["nombre"], "t": t, "rend": eq / CAPITAL - 1}
+        bot.setdefault("medallas", []).append({"id": p["id"], "t": t})
+        mem = bot["mem"]
+        mem["sin_multa_hasta"] = max(mem.get("sin_multa_hasta", 0), t + p["sin_multa_d"] * 24 * HORA_MS)
+        if p["doble_d"]: mem["doble_hasta"] = max(mem.get("doble_hasta", 0), t + p["doble_d"] * 24 * HORA_MS)
+        regalo = ["%d días sin multas" % p["sin_multa_d"]]
+        if p["doble_d"]: regalo.append("practica el doble %d días" % p["doble_d"])
+        if p["estatua"]: regalo.append("su estatua dorada en la plaza" if p["id"] == "diamante" else "su estatua en la plaza")
+        estado["bitacora"].append({"t": t, "evento": "premio", "bot": bot["nombre"], "medalla": p["nombre"],
+            "texto": "¡Primero en llegar a %+.0f%%! Gana la medalla de %s: %s." % ((p["meta"] - 1) * 100, p["nombre"], ", ".join(regalo))})
+        vivos = sum(1 for x in estado["bots"].values() if x["tipo"] == "evolutivo" and not x["muerto"])
+        if p["hijo"] and vivos < MAX_EVOLUTIVOS:
+            lista = candidatos_padres(estado, precios)
+            asiento = 1 + max(x["asiento"] for x in estado["bots"].values() if x["tipo"] == "evolutivo")
+            nacer(estado, t, bot, pareja_para(bot, lista), random.Random("premio-%d-%s" % (t, bot["nombre"])), asiento,
+                  "Regalo por la medalla de %s." % p["nombre"])
+
 def avanzar(estado, D):
     nuevas = [k for k, t in enumerate(D["t"]) if estado["ultima"] < t <= estado["fin"]]
     for i in nuevas:
@@ -714,6 +741,7 @@ def avanzar(estado, D):
                 estado["bitacora"].append({"t": t, "evento": "murió", "bot": nombre,
                     "texto": "Llegó a %s (%.1f%%). Vivió %d horas." % (fmt_dinero(eq), (eq / CAPITAL - 1) * 100, len(bot["curva"]) + 1)})
             bot["curva"].append([t, round(eq, 2)])
+            if bot["tipo"] == "evolutivo" and not bot["muerto"]: premiar(estado, bot, eq, t, precios)
         if D["SPY"]["nuevo"][i]: estado.setdefault("bolsa_horas", []).append(t)
         estado["ultima"] = t; estado["precios"] = precios
     return len(nuevas)
@@ -752,7 +780,7 @@ def metricas(bot):
             "aciertos": len(gan) / len(ventas) if ventas else None,
             "factor": sum(gan) / sum(per) if per and sum(per) > 0 else None,
             "comisiones": bot["comisiones"] + bot.get("financiamiento", 0.0), "multas": bot.get("multas", 0.0),
-            "copias": bot.get("copias", 0), "nivel": nivel(eq / CAPITAL, bot["muerto"]), "muerto": bot["muerto"],
+            "copias": bot.get("copias", 0), "medallas": [m["id"] for m in bot.get("medallas", [])], "nivel": nivel(eq / CAPITAL, bot["muerto"]), "muerto": bot["muerto"],
             "horas": len(bot["curva"])}
 
 def generar_tablero(estado, archivo, titulo):
@@ -792,7 +820,8 @@ def generar_vida(estado, archivo):
                      "madre": b.get("madre"), "hijos": b.get("hijos", 0),
                      "skill": describir(b["genoma"]) if b["genoma"] else b["desc"], "aprendizajes": b["aprendizajes"],
                      "practicas": b["practicas"], "curva": b["curva"],
-                     "bolsa": sum(1 for x in mercados if x not in CRIPTO) / max(len(mercados), 1)})
+                     "bolsa": sum(1 for x in mercados if x not in CRIPTO) / max(len(mercados), 1),
+                     "medallas": b.get("medallas", [])})
         for o in b["operaciones"]:
             m = o["moneda"].replace("USDT", "")
             if o["lado"] == "COMPRA":
@@ -814,10 +843,12 @@ def generar_vida(estado, archivo):
     cortos = {"aprendió": "¡Aprendí algo nuevo!", "murió": "Me quedé sin dinero", "nació": "¡Acabo de nacer!"}
     for e in estado["bitacora"]:
         if e["evento"] == "copió": cortos["copió"] = "¡Le copié algo a %s!" % e.get("maestro", "otro")
+        if e["evento"] == "premio": cortos["premio"] = "¡Gané la medalla de %s!" % e.get("medalla", "")
         eventos.append({"t": e["t"], "bot": e["bot"], "k": e["evento"], "corto": cortos.get(e["evento"], e["evento"]),
                         "largo": "<b>%s.</b> %s" % (e["evento"].capitalize(), e["texto"])})
     eventos.sort(key=lambda e: e["t"])
-    info = {"capital": CAPITAL, "prueba": estado.get("prueba", False), "bolsa_horas": estado.get("bolsa_horas")}
+    info = {"capital": CAPITAL, "prueba": estado.get("prueba", False), "bolsa_horas": estado.get("bolsa_horas"),
+            "premios": estado.get("premios", {}), "metas": PREMIOS}
     plantilla = open(os.path.join(CARPETA, "plantilla_vida.html"), encoding="utf-8").read()
     with open(os.path.join(CARPETA, archivo), "w", encoding="utf-8") as f:
         f.write(plantilla.replace("__DATOS__", json.dumps({"info": info, "bots": bots, "eventos": eventos}, ensure_ascii=False)))

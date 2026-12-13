@@ -64,6 +64,7 @@ th:first-child,td:first-child,th.t,td.t{text-align:left}
 const D = __DATOS__;
 // Color = el "asiento" del bot (un hijo hereda el color del asiento que ocupa).
 // Evolutivos: línea continua. Fijos (controles): línea punteada.
+const MED={bronce:"🥉",plata:"🥈",oro:"🥇",diamante:"💎"};
 const COL = {}, DASH = new Set(), MUERTO = new Set();
 D.filas.forEach(f=>{COL[f.nombre]="var(--s"+(((f.asiento-1)%8)+1)+")"; if(f.tipo==="fijo")DASH.add(f.nombre); if(f.muerto)MUERTO.add(f.nombre);});
 const SW = n => DASH.has(n) ? `<span class="sw" style="background:repeating-linear-gradient(90deg,${COL[n]} 0 4px,transparent 4px 6px);outline:1px solid ${COL[n]}"></span>` : `<span class="sw" style="background:${COL[n]}"></span>`;
@@ -87,7 +88,7 @@ document.getElementById("kpis").innerHTML = kp.map(k=>`<div class="kpi"><div cla
 // Tabla
 const filas = [...D.filas].sort((a,b)=>(a.muerto-b.muerto)||(b.rend-a.rend));
 document.getElementById("tabla").innerHTML = `<tr><th>Bot y su skill actual</th><th class="t">Tipo</th><th class="t">Nivel de vida</th><th>Dinero</th><th>Rendimiento</th><th>vs Holder</th><th>vs S&amp;P 500</th><th>Caída máx.</th><th>Sharpe</th><th>Operaciones</th><th>% aciertos</th><th>Factor de ganancia</th><th>Comisiones y financiamiento</th><th>Multas por no operar</th></tr>` +
- filas.map(f=>`<tr><td>${SW(f.nombre)}<b>${f.nombre}</b><div class="desc">${f.skill}</div></td><td class="t">${f.tipo==="fijo"?"Control fijo":"Evolutivo · G"+f.generacion+"<div class=desc>aprendió "+f.aprendizajes+" de "+f.practicas+" prácticas"+(f.padre?" · hijo de "+f.padre+(f.madre?" y "+f.madre:""):"")+(f.hijos?" · "+f.hijos+(f.hijos>1?" hijos":" hijo"):"")+"</div>"}</td>
+ filas.map(f=>`<tr><td>${SW(f.nombre)}<b>${f.nombre}</b> ${(f.medallas||[]).map(m=>MED[m]).join("")}<div class="desc">${f.skill}</div></td><td class="t">${f.tipo==="fijo"?"Control fijo":"Evolutivo · G"+f.generacion+"<div class=desc>aprendió "+f.aprendizajes+" de "+f.practicas+" prácticas"+(f.padre?" · hijo de "+f.padre+(f.madre?" y "+f.madre:""):"")+(f.hijos?" · "+f.hijos+(f.hijos>1?" hijos":" hijo"):"")+"</div>"}</td>
  <td class="t"><span class="tag ${f.muerto?'dead':''}">${f.muerto?'☠ ':''}${f.nivel}</span></td>
  <td>${fmt$(f.dinero)}</td><td class="${cls(f.rend)}">${pct(f.rend)}</td><td class="${cls(f.vsref)}">${f.nombre==="Holder"||f.vsref==null?"—":pct(f.vsref)}</td><td class="${cls(f.vsspy)}">${f.nombre==="Solo S&P"||f.vsspy==null?"—":pct(f.vsspy)}</td>
  <td>${pct(-f.caida)}</td><td>${f.sharpe==null?"—":f.sharpe.toFixed(2)}</td><td>${f.ops}</td>
@@ -100,7 +101,7 @@ document.getElementById("ops").innerHTML = `<tr><th class="t">Hora (Mérida)</th
  : `<tr><td class="t" colspan="7">Todavía no hay operaciones.</td></tr>`);
 
 // Bitácora
-const ICON={"aprendió":"🧠","copió":"🤝","murió":"☠","nació":"🐣"};
+const ICON={"aprendió":"🧠","copió":"🤝","murió":"☠","nació":"🐣","premio":"🏆"};
 document.getElementById("bitacora").innerHTML = `<tr><th class="t">Hora (Mérida)</th><th class="t">Evento</th><th class="t">Bot</th><th class="t">Detalle</th></tr>` +
  (D.bitacora.length? D.bitacora.map(b=>`<tr><td class="t" style="white-space:nowrap">${fh(b.t)}</td><td class="t" style="white-space:nowrap">${ICON[b.evento]||""} ${b.evento}</td><td class="t" style="white-space:nowrap">${COL[b.bot]?SW(b.bot):""}${b.bot}</td><td class="t desc" style="font-size:12px">${b.texto}</td></tr>`).join("")
  : `<tr><td class="t" colspan="4">Todavía no hay eventos. La primera práctica es al llegar las 18:00 (Mérida).</td></tr>`);
