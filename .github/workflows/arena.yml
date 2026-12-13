@@ -1,4 +1,4 @@
-﻿# Corre la arena de bots cada hora en los servidores de GitHub (no depende de ninguna PC).
+# Corre la arena de bots cada hora en los servidores de GitHub (no depende de ninguna PC).
 # Solo lee precios pÃºblicos (Yahoo Finance y Binance). No usa claves ni se conecta a ninguna cuenta de inversiÃ³n.
 name: Arena de bots
 
