@@ -46,6 +46,12 @@ def costos(s):
     return COMISION_M[m], DESLIZ_M[m]
 MULTA     = 0.0005               # multa por flojo: 0.05% de su dinero...
 MULTA_H   = 3                    # ...cada 3 horas seguidas sin operar (solo cuentan horas con su mercado abierto)
+# Hambre y ambición (solo bots evolutivos del juego; el examen y la práctica no las usan)
+AMBICION_META = {1: 0.03, 2: 0.06, 3: 0.10, 4: 0.15, 5: 0.20}   # meta personal del mes según sus estrellas
+HAMBRE_SUBE = {"bolsa": 2.5, "cripto": 0.8}   # puntos por hora con su mercado abierto (la bolsa abre menos horas)
+HAMBRE_DESESPERA = 70                          # desde aquí apuesta 30% más fuerte
+HAMBRE_EMERGENCIA_H = 48                       # horas en 100 antes de pagar comida de emergencia
+COMIDA = 0.002                                 # 0.2% de su dinero por día de comida de emergencia
 MULTAS_ACTIVAS = True            # el examen las apaga: la multa es regla del juego, no un costo real
 # Carrera de premios: cada medalla es para el PRIMER bot evolutivo que llegue a la meta (no son dinero)
 PREMIOS   = [{"id": "bronce", "nombre": "bronce", "meta": 1.05, "sin_multa_d": 3, "doble_d": 0, "hijo": False, "estatua": False},
@@ -437,6 +443,13 @@ def _paso_evolutivo(bot, D, i, t, precios):
     """Una hora de vida de un bot evolutivo: cobra financiamiento, revisa salidas y luego entradas."""
     g, mem = bot["genoma"], bot["mem"]; dirc = g.get("direccion", "largo")
     espera = mem.setdefault("espera", {})
+    juego = bot.get("juego") and MULTAS_ACTIVAS
+    amb = bot.get("ambicion", 3) if juego else 3
+    k_amb = 1 + 0.15 * (amb - 3)                    # ambiciosos aguantan más pérdida y esperan más ganancia
+    stop = g["stop"] * k_amb if g["stop"] else None
+    toma = g["toma"] * k_amb if g["toma"] else None
+    tam = g["tamano"] * (1 + 0.08 * (amb - 3))     # ...y apuestan más fuerte
+    if juego and mem.get("hambre", 0) >= HAMBRE_DESESPERA: tam *= 1.3   # con hambre se desespera
     cobrar_financiamiento(bot, precios)
     for s in MONEDAS:
         q = bot["pos"][s]
@@ -445,14 +458,14 @@ def _paso_evolutivo(bot, D, i, t, precios):
         if q > 0:
             entrada = bot["costo"][s] / q
             if s not in g["monedas"] or dirc == "corto": motivo = "ya no la opera"
-            elif g["stop"] and p <= entrada * (1 - g["stop"]): motivo = "stop"
-            elif g["toma"] and p >= entrada * (1 + g["toma"]): motivo = "toma de ganancia"
+            elif stop and p <= entrada * (1 - stop): motivo = "stop"
+            elif toma and p >= entrada * (1 + toma): motivo = "toma de ganancia"
             elif senal(g, D, i, s) == "salir": motivo = "señal"
         else:
             entrada = bot["costo"][s] / -q
             if s not in g["monedas"] or dirc == "largo": motivo = "ya no la opera"
-            elif g["stop"] and p >= entrada * (1 + g["stop"]): motivo = "stop"
-            elif g["toma"] and p <= entrada * (1 - g["toma"]): motivo = "toma de ganancia"
+            elif stop and p >= entrada * (1 + stop): motivo = "stop"
+            elif toma and p <= entrada * (1 - toma): motivo = "toma de ganancia"
             elif senal_corto(g, D, i, s) == "salir": motivo = "señal"
         if motivo:
             cerrar(bot, s, p, t, motivo)
@@ -465,7 +478,7 @@ def _paso_evolutivo(bot, D, i, t, precios):
     for s in g["monedas"]:
         if bot["pos"][s] != 0 or t < espera.get(s, 0) or not abierto(D, s, i): continue
         libre = total - exposicion(bot, precios)          # sin apalancamiento: nunca más de lo que tiene
-        monto = min(total * g["tamano"], libre)
+        monto = min(total * tam, libre)
         if monto < 10: break
         if dirc in ("largo", "ambos") and senal(g, D, i, s) == "entrar" and filtro_ok(g, D, i, s):
             comprar(bot, s, precios[s], t, monto)
@@ -667,6 +680,9 @@ def nacer(estado, t, padre, madre, rng, asiento, motivo):
     b = bot_nuevo(nuevo, "evolutivo", asiento, t, g, familia=familia,
                   padre=padre["nombre"] if padre else None, generacion=gen)
     b["madre"] = madre["nombre"] if madre else None
+    papas = [ambicion(x) for x in (padre, madre) if x]
+    base = round(sum(papas) / len(papas)) if papas else rng.randint(1, 5)
+    b["ambicion"] = max(1, min(5, base + rng.choice([-1, 0, 0, 0, 1])))     # se hereda con pequeñas mutaciones
     estado["bots"][nuevo] = b; estado["orden"].append(nuevo)
     for p in (padre, madre):
         if p: p["hijos"] = p.get("hijos", 0) + 1; p["ultimo_hijo"] = t
@@ -731,6 +747,52 @@ def premiar(estado, bot, eq, t, precios):
             nacer(estado, t, bot, pareja_para(bot, lista), random.Random("premio-%d-%s" % (t, bot["nombre"])), asiento,
                   "Regalo por la medalla de %s." % p["nombre"])
 
+def ambicion(bot):
+    """Estrellas de ambición (1 a 5). Los bots que ya existían reciben las suyas al azar, siempre las mismas."""
+    if "ambicion" not in bot: bot["ambicion"] = random.Random(bot["nombre"] + "-ambicion").randint(1, 5)
+    return bot["ambicion"]
+
+def hambre_hora(estado, bot, D, i, t, precios, antes):
+    """El hambre sube cada hora con su mercado abierto y baja cuando cierra una operación con ganancia."""
+    mem = bot["mem"]; h = mem.get("hambre", 0.0); eq = max(valor(bot, precios), 1)
+    for o in bot["operaciones"][antes:]:
+        if es_cierre(o) and o["resultado"] > 0: h -= max(15, 5000 * o["resultado"] / eq)    # comió
+    mon = bot["genoma"]["monedas"]
+    if any(s in CRIPTO for s in mon): sube = HAMBRE_SUBE["cripto"]
+    elif any(abierto(D, s, i) for s in mon): sube = HAMBRE_SUBE["bolsa"]
+    else: sube = 0
+    if mem.get("frustrado"): sube *= 1.5
+    h = max(0.0, min(100.0, h + sube)); mem["hambre"] = h
+    mem["h100"] = mem.get("h100", 0) + 1 if h >= 100 else 0
+    if h >= HAMBRE_DESESPERA and not mem.get("desesperado"):
+        mem["desesperado"] = True
+        estado["bitacora"].append({"t": t, "evento": "hambre", "bot": bot["nombre"],
+            "texto": "Tiene mucha hambre (%d de 100): lleva rato sin ganar y ahora apuesta 30%% más fuerte." % h})
+    elif h < HAMBRE_DESESPERA - 20: mem["desesperado"] = False
+    if (t // HORA_MS) % 24 == 0 and mem["h100"] >= HAMBRE_EMERGENCIA_H:
+        m = eq * COMIDA; bot["efectivo"] -= m; bot["comida"] = bot.get("comida", 0.0) + m
+        bot.setdefault("comida_log", []).append([t, round(m, 2)])
+
+def ambicion_dia(estado, bot, t, eq):
+    """Una vez al día revisa su meta del mes: si la cumple se pone eufórico y sube la vara; si falla, se frustra."""
+    mem = bot["mem"]; base = AMBICION_META[ambicion(bot)]
+    def nueva(meta):
+        mem.update(meta=meta, meta_ini=eq, meta_t=t); bot.setdefault("metas", []).append([t, round(meta, 4), round(eq, 2)])
+    if "meta" not in mem: nueva(base); return
+    prog = eq / mem["meta_ini"] - 1
+    if prog >= mem["meta"]:
+        mem["subidas"] = mem.get("subidas", 0) + 1; mem["frustrado"] = False
+        mem["hambre"] = max(0.0, mem.get("hambre", 0) - 30); mem["euforia_hasta"] = t + 24 * HORA_MS
+        estado["bitacora"].append({"t": t, "evento": "meta cumplida", "bot": bot["nombre"],
+            "texto": "¡Cumplió su meta de %+.0f%%! Está eufórico y se pone una más alta: %+.0f%%." % (mem["meta"] * 100, min(base * (1 + 0.5 * mem["subidas"]), 0.5) * 100)})
+        nueva(min(base * (1 + 0.5 * mem["subidas"]), 0.5))
+    elif t - mem["meta_t"] >= 30 * 24 * HORA_MS:
+        mem["subidas"] = 0; mem["frustrado"] = prog < mem["meta"] / 2
+        if mem["frustrado"]:
+            estado["bitacora"].append({"t": t, "evento": "frustrado", "bot": bot["nombre"],
+                "texto": "Se le acabó el mes lejos de su meta (%+.1f%% de %+.0f%%). Está frustrado: le da hambre más rápido." % (prog * 100, mem["meta"] * 100)})
+        nueva(base)
+
 def evolutivos_vivos(estado):
     return [b for b in estado["bots"].values() if b["tipo"] == "evolutivo" and not b["muerto"]]
 
@@ -775,7 +837,9 @@ def avanzar(estado, D):
             if bot["muerto"]: continue
             if bot["tipo"] == "evolutivo":
                 if (t // HORA_MS) % 24 == 0: aprender(estado, bot, D, i, t)     # práctica diaria (18:00 Mérida)
+                bot["juego"] = True; ambicion(bot); antes = len(bot["operaciones"])
                 paso_evolutivo(bot, D, i, t, precios)
+                hambre_hora(estado, bot, D, i, t, precios, antes)
             else:
                 paso_fijo(bot, D, i, t, precios)
             eq = valor(bot, precios)
@@ -785,6 +849,8 @@ def avanzar(estado, D):
                 estado["bitacora"].append({"t": t, "evento": "murió", "bot": nombre,
                     "texto": "Llegó a %s (%.1f%%). Vivió %d horas." % (fmt_dinero(eq), (eq / CAPITAL - 1) * 100, len(bot["curva"]) + 1)})
             bot["curva"].append([t, round(eq, 2)])
+            if bot["tipo"] == "evolutivo": bot.setdefault("hambre", []).append(int(round(bot["mem"].get("hambre", 0))))
+            if bot["tipo"] == "evolutivo" and not bot["muerto"] and (t // HORA_MS) % 24 == 0: ambicion_dia(estado, bot, t, eq)
             if bot["tipo"] == "evolutivo" and not bot["muerto"]: premiar(estado, bot, eq, t, precios)
         if (t // HORA_MS) % 24 == 0:                                   # 18:00 Mérida
             rivalidades(estado, t, precios)
@@ -823,7 +889,7 @@ def metricas(bot):
         sharpe = (m / sd) * math.sqrt(8760) if sd > 0 else None
     ventas = [o for o in bot["operaciones"] if es_cierre(o)]
     gan = [o["resultado"] for o in ventas if o["resultado"] > 0]; per = [-o["resultado"] for o in ventas if o["resultado"] <= 0]
-    multas = bot.get("multas", 0.0)
+    multas = bot.get("multas", 0.0) + bot.get("comida", 0.0)          # cargos del juego, no de trading
     return {"dinero": eq, "rend": eq / CAPITAL - 1, "rend_trading": (eq + multas) / CAPITAL - 1, "caida": caida, "sharpe": sharpe, "ops": len(bot["operaciones"]),
             "aciertos": len(gan) / len(ventas) if ventas else None,
             "factor": sum(gan) / sum(per) if per and sum(per) > 0 else None,
@@ -870,7 +936,9 @@ def generar_vida(estado, archivo):
                      "practicas": b["practicas"], "curva": b["curva"],
                      "bolsa": sum(1 for x in mercados if x not in CRIPTO) / max(len(mercados), 1),
                      "medallas": b.get("medallas", []), "rivales": b.get("rivales", []),
-                     "multas": b.get("multas_log", []), "expulsado": b.get("expulsado", False)})
+                     "multas": b.get("multas_log", []) + b.get("comida_log", []), "expulsado": b.get("expulsado", False),
+                     "ambicion": b.get("ambicion") if b["tipo"] == "evolutivo" else None, "hambre": b.get("hambre", []),
+                     "metas": b.get("metas", [])})
         for o in b["operaciones"]:
             m = o["moneda"].replace("USDT", "")
             if o["lado"] == "COMPRA":
@@ -886,6 +954,9 @@ def generar_vida(estado, archivo):
                                                   o.get("motivo") or "señal", "ganó" if r >= 0 else "perdió", fmt_dinero(abs(r)))
             eventos.append({"t": o["t"], "bot": n, "corto": corto, "largo": largo, "k": o["lado"],
                             "bolsa": o["moneda"] not in CRIPTO, "r": o.get("resultado")})
+        for tm, m in b.get("comida_log", []):
+            eventos.append({"t": tm, "bot": n, "k": "comida", "corto": "Comida de emergencia -%s 🍽️" % fmt_dinero(m),
+                            "largo": "Llevaba 2 días con el hambre al máximo y pagó %s de comida de emergencia." % fmt_dinero(m)})
         for tm, m in b.get("multas_log", []):
             eventos.append({"t": tm, "bot": n, "k": "multa", "corto": "Multa por flojo -%s" % fmt_dinero(m),
                             "largo": "Pagó una multa de %s por pasar 3 horas sin operar." % fmt_dinero(m)})
@@ -894,6 +965,7 @@ def generar_vida(estado, archivo):
         if e["evento"] == "copió": cortos["copió"] = "¡Le copié algo a %s!" % e.get("maestro", "otro")
         if e["evento"] == "premio": cortos["premio"] = "¡Gané la medalla de %s!" % e.get("medalla", "")
         if e["evento"] == "expulsado": cortos["expulsado"] = "Me expulsaron del pueblo"
+        cortos.update({"hambre": "¡Tengo mucha hambre! 🍽️", "meta cumplida": "¡Cumplí mi meta! 🤩", "frustrado": "No llegué a mi meta 😞"})
         if e["evento"] == "rebasó":
             cortos["rebasó"] = "¡Rebasé a %s!" % e.get("rival", "")
             eventos.append({"t": e["t"], "bot": e.get("rival"), "k": "rebasado", "corto": "Me rebasó %s 😤" % e["bot"],
