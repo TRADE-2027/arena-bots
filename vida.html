@@ -57,6 +57,24 @@ header p{margin:4px 0 0;max-width:52ch;color:inherit;opacity:.85;line-height:1.4
 .rombo{animation:flota 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes flota{50%{transform:translateY(-3px)}}
 
+/* ---- Lista de vecinos ---- */
+#lista{max-width:1400px;margin:14px auto 0;padding:0 24px}
+#lista h2{margin:0 0 8px;font-size:1.35rem}
+#lista .tabla{background:rgba(255,255,255,.92);color:var(--tinta);border-radius:12px;overflow-x:auto}
+#lista table{width:100%;border-collapse:collapse;font-size:.9rem;min-width:720px}
+#lista th{text-align:left;font-weight:600;color:var(--suave);font-size:.8rem;padding:9px 10px;border-bottom:1px solid #e4e0d6;white-space:nowrap}
+#lista td{padding:7px 10px;border-bottom:1px solid #efece4;vertical-align:middle}
+#lista tr.fila{cursor:pointer}
+#lista tr.fila:hover,#lista tr.fila:focus-visible{background:#fff6cf;outline:none}
+#lista tr.muerto td{opacity:.55}
+#lista .quien{display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap}
+#lista .punto{width:12px;height:12px;border-radius:50%;flex:none}
+#lista .rombito{width:9px;height:12px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);flex:none}
+#lista .num{text-align:right;white-space:nowrap}
+#lista .sub{font-weight:400;color:var(--suave);font-size:.78rem}
+.ir{background:rgba(255,255,255,.85);color:var(--tinta);border:0;border-radius:999px;padding:4px 12px;font-size:.84rem;cursor:pointer;font-weight:600}
+.ir:focus-visible{outline:3px solid var(--amarillo)}
+
 /* ---- Leyenda de casas ---- */
 #niveles{max-width:1400px;margin:6px auto 0;padding:10px 24px 4px;display:flex;gap:6px;flex-wrap:wrap}
 #niveles figure{margin:0;flex:1 1 120px;background:rgba(255,255,255,.72);color:var(--tinta);border-radius:10px;padding:4px 8px 8px;text-align:center}
@@ -102,6 +120,7 @@ header p{margin:4px 0 0;max-width:52ch;color:inherit;opacity:.85;line-height:1.4
     <div class="reloj" id="hora">--:--</div>
     <div id="fecha"></div>
     <div class="estados" id="estados"></div>
+    <div class="estados"><button class="ir" type="button" onclick="document.getElementById('lista').scrollIntoView({behavior:'smooth'})">Ver lista de bots</button></div>
   </div>
 </header>
 
@@ -110,6 +129,13 @@ header p{margin:4px 0 0;max-width:52ch;color:inherit;opacity:.85;line-height:1.4
   <div id="gente"></div>
 </div></div>
 
+<section id="lista" aria-labelledby="t-lista">
+  <h2 id="t-lista">Los vecinos</h2>
+  <div class="tabla"><table>
+    <thead><tr><th>#</th><th>Bot</th><th>Dónde está</th><th>Vive en</th><th class="num">Dinero</th><th class="num">Rendimiento</th><th class="num">Últimas 24 h</th><th class="num">Operaciones</th></tr></thead>
+    <tbody id="filas"></tbody>
+  </table></div>
+</section>
 <section id="niveles" aria-label="Cómo vive cada nivel"></section>
 <p class="nota" id="nota"></p>
 
@@ -328,7 +354,7 @@ D.eventos.forEach(e => { if (!EVENTOS.has(e.t)) EVENTOS.set(e.t, []); EVENTOS.ge
   LOTES.forEach((l,i) => l.dueños = dueños[i]); }
 
 const fmt$ = v => "$" + Math.round(v).toLocaleString("es-MX");
-const pct = v => (v >= 0 ? "+" : "") + (v*100).toFixed(1) + "%";
+const pct = v => Math.abs(v) < .0005 ? "0.0%" : (v > 0 ? "+" : "") + (v*100).toFixed(1) + "%";
 const fh = ms => new Date(ms).toLocaleString("es-MX",{timeZone:"America/Merida",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
 function horaMerida(t){ const d = new Date(t - 6*3600000); return {h:d.getUTCHours(), dia:d.getUTCDay(), n:Math.floor((t - 6*3600000)/86400000)}; }
 
@@ -453,11 +479,35 @@ function pintar(){
     const num = el.querySelector(".num"); num.textContent = s.muerto ? "descansa en paz" : fmt$(s.e); num.className = "num " + (s.muerto ? "" : s.e >= CAP ? "gana" : "pierde");
     const g = el.querySelector(".globo"); g.textContent = s.ev ? s.ev.corto : ""; g.classList.toggle("ver", !!s.ev);
   });
+  pintarLista(t, estados);
   const vivos = BOTS.filter(b => { const s = estados.get(b); return s && !s.muerto; }).length;
   document.getElementById("slider").value = k;
   document.getElementById("cuenta").textContent = `Hora ${k+1} de ${HORAS.length} · ${vivos} vecinos vivos · ${muertos.length} en el panteón`;
   if (bioAbierta) abrirBio(bioAbierta, true);
 }
+
+// ================= LISTA DE VECINOS =================
+const OPS = new Map();   // bot -> tiempos de sus operaciones
+D.eventos.forEach(e => { if (["COMPRA","VENTA","CORTO","CIERRA CORTO"].includes(e.k)) { if (!OPS.has(e.bot)) OPS.set(e.bot, []); OPS.get(e.bot).push(e.t); } });
+function pintarLista(t, estados){
+  const filas = BOTS.map(b => ({b, s: estados.get(b)})).filter(x => x.s)
+    .sort((x,y) => (x.s.muerto - y.s.muerto) || (y.s.e - x.s.e));
+  document.getElementById("filas").innerHTML = filas.map(({b,s},i) => {
+    const ayer = b.mapa.get(t - 86400000) ?? CAP, d24 = s.e/ayer - 1, ops = (OPS.get(b.nombre) || []).filter(x => x <= t).length;
+    const tipo = b.tipo === "fijo" ? "control fijo" : "generación " + b.generacion + (b.padre ? ", hijo de " + b.padre : ", fundador");
+    return `<tr class="fila ${s.muerto ? "muerto" : ""}" tabindex="0" data-n="${b.nombre}">
+      <td>${s.muerto ? "†" : i+1}</td>
+      <td><span class="quien"><span class="punto" style="background:${b.c}"></span>${b.nombre}<span class="rombito" style="background:${s.animo}" title="Ánimo"></span></span><span class="sub">${tipo}</span></td>
+      <td>${s.muerto ? "Panteón" : DONDE[s.lugar || "casa"]}</td>
+      <td>${s.muerto ? "—" : s.nivel.casa + ' <span class="sub">(' + s.nivel.n + ")</span>"}</td>
+      <td class="num">${fmt$(s.e)}</td>
+      <td class="num ${s.e >= CAP ? "gana" : "pierde"}">${pct(s.e/CAP - 1)}</td>
+      <td class="num ${d24 >= 0 ? "gana" : "pierde"}">${pct(d24)}</td>
+      <td class="num">${ops}</td></tr>`;
+  }).join("");
+}
+document.getElementById("filas").addEventListener("click", e => { const tr = e.target.closest("tr"); if (tr) abrirBio(BOTS.find(b => b.nombre === tr.dataset.n)); });
+document.getElementById("filas").addEventListener("keydown", e => { if (e.key === "Enter"){ const tr = e.target.closest("tr"); if (tr) abrirBio(BOTS.find(b => b.nombre === tr.dataset.n)); } });
 
 // ================= LEYENDA DE NIVELES =================
 document.getElementById("niveles").innerHTML = NIVELES.map((x,i) => {
