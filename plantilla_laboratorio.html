@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio serio · ¿Algo le gana al S&amp;P 500?</title>
+<style>
+  :root{
+    --papel:#f5f6f8; --hoja:#ffffff; --tinta:#18202b; --suave:#5b6573; --linea:#dde1e6;
+    --estr:#2f5da8; --spy:#8a919c; --pierde:#b8432f; --gana:#2e7d4f; --aviso:#9a6a00;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--papel);color:var(--tinta);font:16px/1.55 "Helvetica Neue",Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
+  main{max-width:980px;margin:0 auto;padding:40px 22px 80px}
+  a{color:var(--estr)}
+  h1{font-size:44px;line-height:1.08;margin:0 0 14px;letter-spacing:-.02em;max-width:22ch}
+  h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em}
+  h3{font-size:18px;margin:26px 0 6px}
+  p{max-width:72ch}
+  .sub{color:var(--suave)}
+  .volver{font-size:14px;color:var(--suave);text-decoration:none}
+  .veredicto{margin:26px 0 0;padding:26px 28px;background:var(--hoja);border-left:6px solid var(--pierde);border-radius:4px}
+  .veredicto.ok{border-left-color:var(--gana)}
+  .veredicto strong{font-size:22px;display:block;margin-bottom:6px}
+  .cifras{display:flex;flex-wrap:wrap;gap:28px;margin-top:18px}
+  .cifras div{min-width:150px}
+  .cifras b{display:block;font-size:30px;letter-spacing:-.02em}
+  .cifras span{font-size:14px;color:var(--suave)}
+  ul.res li{margin:6px 0;max-width:72ch}
+  .linea-tiempo{display:grid;grid-template-columns:12fr 5fr 5fr;gap:4px;margin:18px 0 6px}
+  .linea-tiempo div{padding:12px 14px;color:#fff;border-radius:3px;font-size:14px}
+  .linea-tiempo div b{display:block;font-size:16px}
+  .lt1{background:#4b5563}.lt2{background:var(--estr)}.lt3{background:var(--tinta)}
+  .caja{background:var(--hoja);border:1px solid var(--linea);border-radius:6px;padding:18px 20px;margin:14px 0;overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--linea);text-align:left;vertical-align:top}
+  th{font-weight:600;color:var(--suave);font-size:13px}
+  td.n,th.n{text-align:right;white-space:nowrap}
+  .gana{color:var(--gana)} .pierde{color:var(--pierde)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:600}
+  .tag.no{background:#f6e3df;color:var(--pierde)} .tag.si{background:#dff0e5;color:var(--gana)} .tag.medio{background:#f7edd2;color:var(--aviso)}
+  .tabs{display:flex;gap:6px;margin:10px 0 0;flex-wrap:wrap}
+  .tabs button{font:inherit;font-size:14px;padding:7px 14px;border:1px solid var(--linea);background:var(--hoja);border-radius:20px;cursor:pointer;color:var(--tinta)}
+  .tabs button[aria-pressed="true"]{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+  .tabs button:focus-visible{outline:3px solid var(--estr);outline-offset:2px}
+  .leyenda{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--suave);margin:4px 0 8px}
+  .leyenda i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+  .leyenda i.pt{width:10px;height:10px;border-radius:50%}
+  svg text{font-family:inherit}
+  .tip{position:fixed;pointer-events:none;background:var(--tinta);color:#fff;font-size:13px;padding:7px 10px;border-radius:4px;opacity:0;transition:opacity .1s;max-width:280px;z-index:9}
+  .riesgo td:nth-child(2),.riesgo td:nth-child(3){white-space:nowrap}
+  .nota{font-size:13px;color:var(--suave);max-width:80ch}
+  details{margin-top:8px} summary{cursor:pointer;color:var(--estr)}
+  @media (max-width:640px){ h1{font-size:32px} .linea-tiempo{grid-template-columns:1fr} .cifras b{font-size:24px} }
+</style>
+</head>
+<body>
+<main>
+  <a class="volver" href="index.html">← Arena de bots</a>
+  <h1 id="titulo">¿Existe una estrategia que le gane al S&amp;P 500?</h1>
+  <p class="sub" id="subtitulo"></p>
+
+  <div class="veredicto" id="veredicto"></div>
+
+  <h2>Resumen ejecutivo</h2>
+  <ul class="res" id="resumen"></ul>
+
+  <h2>Cómo se hizo</h2>
+  <p>Precios diarios reales de 21 ETFs (S&amp;P 500, Nasdaq, sectores, países, México, bonos y oro), con dividendos, más la tasa de los cetes de EE.UU. Dinero simulado. Cada estrategia paga 0.10% por cada peso que mueve, y el apalancamiento paga la tasa de cetes más 1% al año. Los datos se cortaron en tres partes y cada una se usó una sola vez:</p>
+  <div class="linea-tiempo" id="periodos"></div>
+  <p class="nota">Primero la evolución buscó solo en el entrenamiento. Luego los 30 mejores se midieron en validación. Solo los que también ganaban ahí pasaban a las pruebas de robustez. El campeón se declaró antes de abrir el examen final.</p>
+
+  <h2>El precipicio: lo que parecía genial no sobrevivió a años nuevos</h2>
+  <p>Cada línea es uno de los 30 semifinalistas. A la izquierda, cuánto le ganaba al S&amp;P al año en los años donde se entrenó; a la derecha, lo que hizo en 2017–2021, años que nunca había visto.</p>
+  <div class="tabs" role="group" aria-label="Ronda" id="tabsPrec"></div>
+  <div class="caja"><div class="leyenda"><span><i class="pt" style="background:var(--estr)"></i>Entrenamiento 2005–2016</span><span><i class="pt" style="background:var(--pierde)"></i>Validación 2017–2021</span><span><i style="background:var(--tinta)"></i>Igual que el S&amp;P (0%)</span></div><svg id="precipicio" width="100%" role="img" aria-label="Ventaja sobre el S&P 500 en entrenamiento y validación"></svg></div>
+  <p class="nota">Los 30 semifinalistas salieron casi idénticos: la evolución convergió en una sola familia (rotar entre pocos ETFs según su subida reciente, con apalancamiento 2x). Por eso las líneas salen casi del mismo punto.</p>
+
+  <h2>Los campeones de cada ronda</h2>
+  <div class="tabs" role="group" aria-label="Campeón" id="tabsCamp"></div>
+  <div id="campeon"></div>
+
+  <h2>Las estrategias clásicas</h2>
+  <p>Cinco estrategias con décadas de estudios detrás. No se optimizaron; se probaron tal cual. Las cifras son cuánto le ganan (o pierden) al S&amp;P 500 al año.</p>
+  <div class="caja"><table id="clasicas"></table></div>
+  <p class="nota">El Nasdaq se incluye solo como comparación: sabemos hoy que fue el gran ganador, así que elegirlo es hacer trampa con el pasado. Por eso no se usó como semilla de la evolución.</p>
+
+  <h2>Contra 500 estrategias al azar</h2>
+  <p>500 estrategias armadas al azar, sin ninguna selección, corridas en el examen final (2022–hoy). Sirven para ver qué tanto se puede ganar por pura suerte.</p>
+  <div class="caja"><svg id="monos" width="100%" role="img" aria-label="Distribución de 500 estrategias al azar"></svg></div>
+
+  <h2>Matriz de riesgos</h2>
+  <div class="caja"><table class="riesgo" id="riesgos"></table></div>
+
+  <h2>Qué sigue</h2>
+  <ul class="res" id="sigue"></ul>
+
+  <p class="nota" style="margin-top:40px">Experimento educativo con dinero simulado. No es una recomendación de inversión ni asesoría financiera personalizada. Rendimientos pasados no garantizan rendimientos futuros. Generado el <span id="gen"></span> en <span id="seg"></span> s.</p>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+const D = __DATOS__;
+const $ = id => document.getElementById(id);
+const pct = (v, d=1) => v == null ? "—" : (v >= 0 ? "+" : "") + (v*100).toFixed(d) + "%";
+const pctS = (v, d=1) => v == null ? "—" : (v*100).toFixed(d) + "%";
+const cl = v => v == null ? "" : v > 0 ? "gana" : "pierde";
+const fecha = s => new Date(s + "T12:00:00").toLocaleDateString("es-MX", {day:"numeric", month:"short", year:"numeric"});
+const anio = s => s.slice(0,4);
+const P = D.periodos, R = D.rondas;
+const tip = $("tip");
+function verTip(e, html){ tip.innerHTML = html; tip.style.opacity = 1; tip.style.left = Math.min(e.clientX + 14, innerWidth - 290) + "px"; tip.style.top = (e.clientY + 14) + "px"; }
+function ocultarTip(){ tip.style.opacity = 0; }
+
+// ---------- Encabezado y veredicto ----------
+const aprob = R.filter(r => r.veredicto === "Aprobado"), prom = R.filter(r => r.veredicto === "Prometedor");
+const mejorV = Math.max(...R.flatMap(r => r.semis_valid));
+const finTot = R.reduce((a, r) => a + r.finalistas, 0);
+$("subtitulo").textContent = `Laboratorio serio con ${D.pruebas.toLocaleString("es-MX")} estrategias probadas sobre 20 años de precios reales (${fecha(P.ini)} a ${fecha(P.fin)}).`;
+$("veredicto").className = "veredicto" + (aprob.length ? " ok" : "");
+$("veredicto").innerHTML = aprob.length
+  ? `<strong>Una estrategia pasó todos los filtros.</strong>Aun así, conviene una prueba en vivo de 3 a 6 meses antes de pensar en dinero real.`
+  : `<strong>Ninguna estrategia pasó.</strong>De ${D.pruebas.toLocaleString("es-MX")} estrategias, ${finTot === 0 ? "ninguna de las 60 semifinalistas" : finTot + " de las 60 semifinalistas"} le ganó al S&amp;P 500 en los años que no había visto. El filtro hizo su trabajo: te salvó de copiar algo que solo se veía bien en el pasado.
+     <div class="cifras">
+       <div><b>${D.pruebas.toLocaleString("es-MX")}</b><span>estrategias probadas</span></div>
+       <div><b class="gana">${pct(Math.max(...R.map(r => r.campeon.T.exceso)), 0)}</b><span>ventaja al año del campeón en entrenamiento</span></div>
+       <div><b class="pierde">${pct(R[0].campeon.V.exceso, 0)}</b><span>lo que hizo en años nuevos (2017–2021)</span></div>
+       <div><b class="${cl(R[0].campeon.F.exceso)}">${pct(R[0].campeon.F.exceso, 1)}</b><span>en el examen final (${anio(P.examen)}–hoy)</span></div>
+     </div>`;
+
+// ---------- Resumen ejecutivo ----------
+const c1 = R[0].campeon, sp = D.spy;
+const clas2x = D.clasicas.find(c => c.nombre.startsWith("S&P 2x"));
+const tend = D.clasicas.filter(c => !c.nombre.startsWith("S&P 2x") && !c.nombre.startsWith("Nasdaq"));
+$("resumen").innerHTML = [
+  `<b>La pregunta:</b> ¿hay una regla de inversión que le gane al S&amp;P 500 a largo plazo después de comisiones, y que lo demuestre en años que nunca vio?`,
+  `<b>La respuesta, con estos datos y estas reglas: no.</b> Ninguna de las ${D.pruebas.toLocaleString("es-MX")} estrategias que generó la evolución sobrevivió a la validación. El mejor semifinalista en años nuevos quedó ${pct(mejorV)} al año contra el S&amp;P.`,
+  `<b>El sobreajuste es enorme.</b> El campeón del entrenamiento parecía ganarle al S&amp;P por ${pct(c1.T.exceso, 0)} al año entre 2005 y 2016. En 2017–2021 quedó ${pct(c1.V.exceso, 0)} al año por debajo, y en el examen final ${pct(c1.F.exceso)}. Lo que la búsqueda encontró fue el ruido del pasado, no una ventaja.`,
+  `<b>Las clásicas tampoco le ganan, pero protegen en las crisis.</b> Las reglas de tendencia (Faber, momentum dual, rotación) quedaron por debajo del S&amp;P en los tres periodos. En la crisis de 2008 su peor caída fue de ${pctS(Math.min(...tend.map(c => c.T.caida)), 0)} a ${pctS(Math.max(...tend.map(c => c.T.caida)), 0)}, contra ${pctS(c1.T.caida_spy, 0)} del S&amp;P; en el examen final, de ${pctS(Math.min(...tend.map(c => c.F.caida)), 0)} a ${pctS(Math.max(...tend.map(c => c.F.caida)), 0)} contra ${pctS(c1.F.caida_spy, 0)}. El "S&amp;P 2x con promedio de 200 días" ganó en dos periodos y perdió en el examen final (${pct(clas2x.F.exceso)}).`,
+  `<b>El S&amp;P 500 fue muy difícil de vencer:</b> ${pct(sp.T)} al año en 2005–2016, ${pct(sp.V)} en 2017–2021 y ${pct(sp.F)} en ${anio(P.examen)}–hoy. Solo ${D.monos.filter(x => x > 0).length} de 500 estrategias al azar le ganaron en el examen final.`,
+  `<b>Conclusión para decidir:</b> con lo que hay hoy, la alternativa más sólida para ganarle al S&amp;P es no intentarlo: comprar y mantener un fondo del S&amp;P 500 es justo la vara que ninguna estrategia superó. Esto es un análisis educativo, no una recomendación de inversión.`
+].map(x => `<li>${x}</li>`).join("");
+
+// ---------- Periodos ----------
+$("periodos").innerHTML = `
+  <div class="lt1"><b>Entrenamiento</b>${anio(P.ini)}–${anio(P.train)} · la evolución busca aquí</div>
+  <div class="lt2"><b>Validación</b>2017–${anio(P.valid)} · se eligen finalistas</div>
+  <div class="lt3"><b>Examen final</b>${anio(P.examen)}–hoy · una sola vez</div>`;
+
+// ---------- Pestañas ----------
+function pestañas(cont, alCambiar){
+  $(cont).innerHTML = R.map((r, k) => `<button type="button" aria-pressed="${k === 0}" data-k="${k}">Ronda ${r.id}</button>`).join("");
+  $(cont).querySelectorAll("button").forEach(b => b.onclick = () => {
+    $(cont).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    alCambiar(+b.dataset.k);
+  });
+  alCambiar(0);
+}
+
+// ---------- Precipicio (gráfica de pendientes) ----------
+function precipicio(k){
+  const r = R[k], svg = $("precipicio"), W = Math.min(svg.clientWidth || 900, 900), H = 380, m = {l:70, r:70, t:20, b:36};
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
+  const vals = [...r.semis_train, ...r.semis_valid, 0];
+  const lo = Math.min(...vals) - .03, hi = Math.max(...vals) + .03;
+  const y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+  const x1 = m.l + 40, x2 = W - m.r - 40;
+  let s = "";
+  for (let v = Math.ceil(lo * 10) / 10; v <= hi; v += .1) {
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${Math.abs(v) < 1e-9 ? "var(--tinta)" : "var(--linea)"}" stroke-width="${Math.abs(v) < 1e-9 ? 1.5 : 1}"/>
+          <text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--suave)">${pct(v, 0)}</text>`;
+  }
+  s += `<text x="${x1}" y="${H - 10}" text-anchor="middle" font-size="13" fill="var(--suave)">Entrenamiento ${anio(P.ini)}–${anio(P.train)}</text>
+        <text x="${x2}" y="${H - 10}" text-anchor="middle" font-size="13" fill="var(--suave)">Validación 2017–${anio(P.valid)}</text>`;
+  r.semis_train.forEach((t, i) => {
+    const v = r.semis_valid[i];
+    s += `<g class="par" data-i="${i}"><line x1="${x1}" y1="${y(t)}" x2="${x2}" y2="${y(v)}" stroke="var(--spy)" stroke-width="1.5" opacity=".55"/>
+          <circle cx="${x1}" cy="${y(t)}" r="5" fill="var(--estr)" stroke="#fff" stroke-width="2"/>
+          <circle cx="${x2}" cy="${y(v)}" r="5" fill="${v > 0 ? "var(--gana)" : "var(--pierde)"}" stroke="#fff" stroke-width="2"/>
+          <line x1="${x1}" y1="${y(t)}" x2="${x2}" y2="${y(v)}" stroke="transparent" stroke-width="14"/></g>`;
+  });
+  svg.innerHTML = s;
+  svg.querySelectorAll(".par").forEach(g => {
+    const i = +g.dataset.i;
+    g.onmousemove = e => verTip(e, `Semifinalista ${i + 1} de 30<br>Entrenamiento: <b>${pct(r.semis_train[i])}</b> al año vs S&amp;P<br>Validación: <b>${pct(r.semis_valid[i])}</b> al año vs S&amp;P`);
+    g.onmouseleave = ocultarTip;
+  });
+}
+pestañas("tabsPrec", precipicio);
+
+// ---------- Campeón ----------
+function campeon(k){
+  const r = R[k], c = r.campeon;
+  const tagV = c.F && r.veredicto === "Aprobado" ? "si" : r.veredicto === "Prometedor" ? "medio" : "no";
+  $("campeon").innerHTML = `
+    <div class="caja">
+      <p style="margin-top:0"><b>${r.nombre}</b> <span class="tag ${tagV}">${r.veredicto}</span></p>
+      <p>${r.hay_finalista ? "Campeón" : "Ninguno de los 30 semifinalistas le ganó al S&amp;P en validación. Este es el que perdió menos"}: <i>${c.desc}.</i></p>
+      ${r.examen_limpio ? "" : `<p class="nota">Ojo: esta ronda se diseñó después de ver el examen final de la ronda 1, así que su examen ya no está "sellado". Solo cuenta como referencia.</p>`}
+      <table>
+        <tr><th>Periodo</th><th class="n">Estrategia al año</th><th class="n">S&amp;P 500 al año</th><th class="n">Ventaja</th><th class="n">Peor caída</th><th class="n">Peor caída del S&amp;P</th></tr>
+        ${[["Entrenamiento " + anio(P.ini) + "–" + anio(P.train), c.T], ["Validación 2017–" + anio(P.valid), c.V], ["Examen final " + anio(P.examen) + "–hoy", c.F]].map(([n, m]) =>
+          `<tr><td>${n}</td><td class="n">${pct(m.cagr)}</td><td class="n">${pct(m.cagr_spy)}</td><td class="n ${cl(m.exceso)}"><b>${pct(m.exceso)}</b></td><td class="n">${pctS(m.caida, 0)}</td><td class="n">${pctS(m.caida_spy, 0)}</td></tr>`).join("")}
+      </table>
+      <h3>Pruebas de robustez: pasa ${c.pasa} de 6</h3>
+      <table>${c.rob.map(p => `<tr><td>${p.pasa ? "✓" : "✗"}</td><td>${p.prueba}</td><td class="n ${p.pct || p.entero ? "" : cl(p.valor)}">${p.valor == null ? "—" : p.entero ? p.valor + " de 4" : p.pct ? pctS(p.valor, 0) : pct(p.valor) + " al año"}</td><td><span class="tag ${p.pasa ? "si" : "no"}">${p.pasa ? "pasa" : "no pasa"}</span></td></tr>`).join("")}</table>
+      <h3>Contra la suerte</h3>
+      <table>
+        <tr><td>Sharpe deflactado (castiga haber probado ${D.pruebas.toLocaleString("es-MX")} estrategias)</td><td class="n"><b>${pctS(c.dsr, 0)}</b></td><td class="nota">Se exige 95% o más. Es la probabilidad de que su ventaja en entrenamiento no sea suerte, ya descontando todo lo que se probó.</td></tr>
+        <tr><td>Probabilidad de ventaja real en el examen final</td><td class="n"><b>${pctS(c.psrF, 0)}</b></td><td class="nota">Se exige 80% o más.</td></tr>
+        <tr><td>Le ganó a cuántas estrategias al azar en el examen</td><td class="n"><b>${pctS(c.pct_mono, 0)}</b></td><td class="nota">De 500 estrategias armadas al azar.</td></tr>
+      </table>
+      <h3>$10,000 desde ${fecha(P.ini)}</h3>
+      <div class="leyenda"><span><i style="background:var(--estr)"></i>Campeón</span><span><i style="background:var(--spy)"></i>S&amp;P 500</span></div>
+      <svg id="curva" width="100%" role="img" aria-label="Crecimiento de $10,000: campeón contra S&P 500"></svg>
+      <details><summary>Ver su ADN completo</summary><pre style="white-space:pre-wrap;font-size:12px">${JSON.stringify(c.g, null, 1)}</pre></details>
+    </div>`;
+  curva(r.curva);
+}
+function curva(cv){
+  const svg = $("curva"), W = Math.min(svg.clientWidth || 900, 900), H = 300, m = {l:64, r:16, t:14, b:28};
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
+  const t0 = Date.parse(cv[0][0]), t1 = Date.parse(cv[cv.length - 1][0]);
+  const all = cv.flatMap(p => [p[1], p[2]]), lmin = Math.log(Math.min(...all) * .9), lmax = Math.log(Math.max(...all) * 1.05);
+  const X = d => m.l + (Date.parse(d) - t0) / (t1 - t0) * (W - m.l - m.r);
+  const Y = v => m.t + (lmax - Math.log(v)) / (lmax - lmin) * (H - m.t - m.b);
+  let s = "";
+  [[P.ini, P.train, "#eef0f3"], [P.train, P.valid, "#e6edf8"], [P.valid, P.fin, "#e3e5e9"]].forEach(([a, b, f]) =>
+    s += `<rect x="${X(a)}" y="${m.t}" width="${X(b) - X(a)}" height="${H - m.t - m.b}" fill="${f}"/>`);
+  [5000, 10000, 20000, 40000, 80000, 160000, 320000].filter(v => Math.log(v) > lmin && Math.log(v) < lmax).forEach(v =>
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#fff"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--suave)">$${(v/1000)}k</text>`);
+  for (let a = +anio(P.ini); a <= +anio(P.fin); a += 3) s += `<text x="${X(a + "-01-01")}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--suave)">${a}</text>`;
+  const linea = (i, col) => `<polyline fill="none" stroke="${col}" stroke-width="2" points="${cv.map(p => X(p[0]).toFixed(1) + "," + Y(p[i]).toFixed(1)).join(" ")}"/>`;
+  s += linea(2, "var(--spy)") + linea(1, "var(--estr)");
+  const u = cv[cv.length - 1];
+  s += `<line id="cruz" y1="${m.t}" y2="${H - m.b}" stroke="var(--tinta)" opacity="0"/><rect id="zona" x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/>`;
+  svg.innerHTML = s;
+  const fmt = v => "$" + Math.round(v).toLocaleString("es-MX");
+  $("zona").onmousemove = e => {
+    const b = svg.getBoundingClientRect(), px = (e.clientX - b.left) / b.width * W;
+    const t = t0 + (px - m.l) / (W - m.l - m.r) * (t1 - t0);
+    let p = cv[0]; for (const q of cv) if (Date.parse(q[0]) <= t) p = q;
+    $("cruz").setAttribute("x1", X(p[0])); $("cruz").setAttribute("x2", X(p[0])); $("cruz").setAttribute("opacity", .4);
+    verTip(e, `${fecha(p[0])}<br>Campeón: <b>${fmt(p[1])}</b> (caída ${pctS(-p[3], 0)})<br>S&amp;P 500: <b>${fmt(p[2])}</b> (caída ${pctS(-p[4], 0)})`);
+  };
+  $("zona").onmouseleave = () => { ocultarTip(); $("cruz").setAttribute("opacity", 0); };
+}
+pestañas("tabsCamp", campeon);
+
+// ---------- Clásicas ----------
+$("clasicas").innerHTML = `<tr><th>Estrategia</th><th class="n">Entrenamiento</th><th class="n">Validación</th><th class="n">Examen final</th><th class="n">Peor caída (examen)</th></tr>` +
+  D.clasicas.map(c => `<tr><td><b>${c.nombre}</b><br><span class="nota">${c.desc}.</span></td>${["T","V","F"].map(k => `<td class="n ${cl(c[k].exceso)}">${pct(c[k].exceso)}</td>`).join("")}<td class="n">${pctS(c.F.caida, 0)} <span class="nota">(S&amp;P ${pctS(c.F.caida_spy, 0)})</span></td></tr>`).join("");
+
+// ---------- Monos (histograma) ----------
+(function(){
+  const svg = $("monos"), W = Math.min(svg.clientWidth || 900, 900), H = 260, m = {l:40, r:16, t:26, b:36};
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
+  const xs = D.monos, paso = .02, lo = Math.floor(Math.min(...xs, ...R.map(r => r.campeon.F.exceso)) / paso) * paso, hi = Math.ceil(Math.max(...xs, .02) / paso) * paso;
+  const n = Math.round((hi - lo) / paso), cub = Array(n).fill(0);
+  xs.forEach(v => cub[Math.min(n - 1, Math.floor((v - lo) / paso))]++);
+  const X = v => m.l + (v - lo) / (hi - lo) * (W - m.l - m.r), mx = Math.max(...cub), Y = c => H - m.b - c / mx * (H - m.t - m.b);
+  let s = "";
+  cub.forEach((c, i) => { const a = lo + i * paso; if (c) s += `<rect class="b" data-a="${a}" data-c="${c}" x="${X(a) + 1}" y="${Y(c)}" width="${X(a + paso) - X(a) - 2}" height="${H - m.b - Y(c)}" rx="2" fill="${a >= 0 ? "var(--gana)" : "var(--spy)"}" opacity=".75"/>`; });
+  s += `<line x1="${X(0)}" x2="${X(0)}" y1="${m.t - 6}" y2="${H - m.b}" stroke="var(--tinta)" stroke-width="1.5"/><text x="${X(0) + 6}" y="${m.t - 10}" font-size="12" fill="var(--tinta)">igual que el S&amp;P</text>`;
+  R.forEach((r, k) => { const v = r.campeon.F.exceso;
+    s += `<line x1="${X(v)}" x2="${X(v)}" y1="${m.t + 14 + k * 18}" y2="${H - m.b}" stroke="var(--estr)" stroke-width="2" stroke-dasharray="4 3"/><text x="${X(v) + 5}" y="${m.t + 24 + k * 18}" font-size="12" fill="var(--estr)">campeón ronda ${r.id}</text>`; });
+  for (let v = Math.ceil(lo * 10) / 10; v <= hi + 1e-9; v += .1) s += `<text x="${X(v)}" y="${H - 14}" text-anchor="middle" font-size="11" fill="var(--suave)">${pct(v, 0)}</text>`;
+  s += `<text x="${(W) / 2}" y="${H - 1}" text-anchor="middle" font-size="12" fill="var(--suave)">Ventaja al año sobre el S&amp;P 500, ${anio(P.examen)}–hoy</text>`;
+  svg.innerHTML = s;
+  svg.querySelectorAll(".b").forEach(b => { b.onmousemove = e => verTip(e, `${b.dataset.c} estrategias al azar<br>entre ${pct(+b.dataset.a)} y ${pct(+b.dataset.a + paso)} al año`); b.onmouseleave = ocultarTip; });
+})();
+
+// ---------- Matriz de riesgos ----------
+const riesgos = [
+  ["Sobreajuste: la estrategia memoriza el pasado", "Alta", "Alto", "Se vio en vivo: +39% al año en entrenamiento, pérdidas en años nuevos. Mitigación: validación separada y examen sellado."],
+  ["Sesgo de selección del universo", "Media", "Medio", "Los 21 ETFs se eligieron hoy, sabiendo cuáles existen y les fue bien (ej. Nasdaq, tecnología). Eso favorece a las estrategias; aun así ninguna ganó."],
+  ["Cambio de régimen del mercado", "Media", "Alto", "Lo que funcionó con tasas altas o con auge de materias primas (2005–2008) puede no repetirse. Por eso se exigen ventanas y bloques de varios años."],
+  ["Costos reales mayores a los simulados", "Media", "Medio", "Se usó 0.10% por movimiento. Impuestos, tipo de cambio y comisiones de un bróker en México pueden ser mayores."],
+  ["Apalancamiento", "Media", "Alto", "Los campeones usaron 2x. Duplica las caídas: con dinero real puede obligar a vender en el peor momento."],
+  ["Errores de datos o del simulador", "Baja", "Medio", "Precios de Yahoo con dividendos; la decisión se toma al cierre y se ejecuta al día siguiente para no ver el futuro."],
+  ["Probar muchas ideas hasta que una salga bien", "Alta", "Alto", `Se probaron ${D.pruebas.toLocaleString("es-MX")} estrategias. Mitigación: Sharpe deflactado y comparación contra 500 estrategias al azar.`],
+];
+const col = n => n === "Alta" || n === "Alto" ? "no" : n === "Media" || n === "Medio" ? "medio" : "si";
+$("riesgos").innerHTML = `<tr><th>Riesgo</th><th>Probabilidad</th><th>Impacto</th><th>Qué significa y cómo se mitigó</th></tr>` +
+  riesgos.map(r => `<tr><td><b>${r[0]}</b></td><td><span class="tag ${col(r[1])}">${r[1]}</span></td><td><span class="tag ${col(r[2])}">${r[2]}</span></td><td>${r[3]}</td></tr>`).join("");
+
+// ---------- Qué sigue ----------
+$("sigue").innerHTML = [
+  `<b>El examen 2022–hoy ya se usó.</b> Cualquier ronda nueva se tiene que probar con datos que todavía no existen: precios de 2027 en adelante, en simulación o en una cuenta de práctica.`,
+  `<b>La arena de bots sigue como laboratorio de ideas.</b> Si un bot se ve muy bien al 2 de enero, su regla puede entrar aquí como una ronda nueva y tendrá que pasar los mismos filtros.`,
+  `<b>Si el objetivo cambia a "perder menos en las crisis"</b> (en lugar de ganarle al S&amp;P), las reglas de tendencia clásicas sí lo cumplieron en los tres periodos. Sería otro laboratorio, con otra calificación.`,
+].map(x => `<li>${x}</li>`).join("");
+$("gen").textContent = new Date(D.generado).toLocaleString("es-MX");
+$("seg").textContent = D.segundos;
+</script>
+</body>
+</html>
