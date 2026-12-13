@@ -6,94 +6,111 @@
 <title>Ciudad Arena</title>
 <style>
 :root{
-  --tinta:#1d2530; --tinta-suave:#55606e; --papel:#ffffff;
-  --cielo-a:#7fb8e6; --cielo-b:#cfe7f7;
-  --t1:#a3cc73; --t2:#90bf66; --t3:#7db159; --t4:#6aa14e; --t5:#5a8d45; --t6:#4b783c; --t7:#3d6534; --t8:#7a7f86;
+  --tinta:#1f2328; --suave:#5b6470; --papel:#fffdf8;
+  --cielo-a:#6fb2e4; --cielo-b:#d4ecfa;
   --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647;
-  --gana:#0d7a2a; --pierde:#c23232;
+  --gana:#11772d; --pierde:#bf2f2f; --amarillo:#FCD116;
   font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
-body{margin:0;color:var(--tinta);background:var(--t6)}
-h1,h2,.reloj,.barrio b,.num{font-family:Bahnschrift,"DIN Alternate","Segoe UI",sans-serif}
+body{margin:0;color:var(--tinta);background:linear-gradient(var(--cielo-a),var(--cielo-b) 70%);min-height:100vh;transition:background .6s}
+body.noche{color:#eef2f8}
+h1,h2,h3,.reloj,.num{font-family:Bahnschrift,"DIN Alternate","Segoe UI",sans-serif}
 
-/* ---- Cielo: cambia con la hora simulada ---- */
-#cielo{position:relative;padding:22px 28px 70px;background:linear-gradient(180deg,var(--cielo-a),var(--cielo-b));transition:background 1.2s}
-#astro{position:absolute;width:54px;height:54px;border-radius:50%;transition:left 1.2s,top 1.2s,background 1.2s,box-shadow 1.2s}
-.cabeza{position:relative;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;max-width:1200px;margin:0 auto}
-h1{margin:0;font-size:40px;font-weight:700;letter-spacing:-.5px;line-height:1}
-.cabeza p{margin:6px 0 0;font-size:14px;max-width:46ch}
-.reloj{text-align:right}
-.reloj .hora{font-size:44px;font-weight:600;line-height:1}
-.reloj .fecha{font-size:15px;margin-top:4px}
-#cielo.noche{color:#eef3fa} #cielo.noche .cabeza p{color:#c9d4e3}
+/* ---- Encabezado ---- */
+header{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-end;justify-content:space-between;padding:20px 24px 6px;max-width:1400px;margin:0 auto}
+header h1{margin:0;font-size:2.1rem;font-weight:700;letter-spacing:-.01em}
+header p{margin:4px 0 0;max-width:52ch;color:inherit;opacity:.85;line-height:1.4}
+.reloj{font-size:2.6rem;font-weight:600;line-height:1;text-align:right}
+#fecha{text-align:right;opacity:.85;margin-top:4px}
+.estados{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:8px}
+.chip{background:rgba(255,255,255,.8);color:var(--tinta);border-radius:999px;padding:4px 11px;font-size:.84rem;white-space:nowrap}
+.chip b{font-weight:600}
+.chip.cerrada{opacity:.75}
 
-/* ---- La colina ---- */
-#colina{position:relative;max-width:1200px;margin:-48px auto 0;padding:0 16px}
-.barrio{position:relative;height:118px;border-radius:26px 26px 0 0;margin-top:-14px;padding:12px 18px;display:flex;align-items:flex-start}
-.barrio .letrero{position:relative;z-index:1;display:flex;gap:10px;align-items:center;font-size:13px;color:#10301a;background:rgba(255,255,255,.72);padding:5px 12px 5px 8px;border-radius:999px}
-.barrio .letrero .casa{font-size:22px}
-.barrio .letrero b{font-size:15px;font-weight:600}
-.barrio.panteon .letrero{color:#2a2d31}
-#vecinos{position:absolute;left:16px;right:16px;top:0;z-index:20;pointer-events:none}
+/* ---- El pueblo ---- */
+#marco{max-width:1400px;margin:0 auto;padding:0 12px;overflow-x:auto}
+#mundo{position:relative;min-width:760px}
+#mapa{display:block;width:100%;height:auto}
+#gente{position:absolute;inset:0;pointer-events:none}
+.bot{position:absolute;left:0;top:0;pointer-events:auto;background:none;border:0;padding:0;cursor:pointer;
+  transform:translate(-50%,-100%) scale(var(--k,1));transform-origin:50% 100%;
+  transition:left var(--dur,.8s) ease-in-out, top var(--dur,.8s) ease-in-out, opacity .4s;display:flex;flex-direction:column;align-items:center}
+.bot svg{width:30px;height:52px;overflow:visible}
+.bot .tag{margin-top:1px;background:rgba(255,255,255,.93);color:var(--tinta);border-radius:6px;padding:1px 6px 2px;font-size:11px;line-height:1.15;text-align:center;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.bot .tag b{display:block;font-weight:600}
+.bot .tag .num{font-size:10.5px}
+.gana{color:var(--gana)} .pierde{color:var(--pierde)}
+.bot .globo{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:-6px;background:#fff;color:var(--tinta);
+  border-radius:10px;padding:4px 9px;font-size:12px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25);opacity:0;transition:opacity .25s}
+.bot .globo::after{content:"";position:absolute;top:100%;left:50%;margin-left:-5px;border:5px solid transparent;border-top-color:#fff}
+.bot .globo.ver{opacity:1}
+.bot .zz{position:absolute;top:6px;right:-10px;font-size:12px;font-weight:700;color:#cfe0ff;opacity:0}
+.bot.dormido .zz{opacity:1}
+.bot.dormido svg{opacity:.85}
+.bot.fantasma svg{opacity:.55}
+.bot.bebe{--extra:.72}
+.bot.fuera:not(:hover):not(.sel) .tag .num{display:none}
+.bot.sel .tag{outline:2px solid var(--amarillo);outline-offset:1px}
+.bot:focus-visible{outline:none}
+.bot:focus-visible .tag{outline:3px solid var(--amarillo)}
+.rombo{animation:flota 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes flota{50%{transform:translateY(-3px)}}
 
-/* ---- Bots ---- */
-.bot{position:absolute;transition:left .7s ease,top .7s ease,opacity .6s,transform .7s;width:86px;margin-left:-43px;text-align:center;pointer-events:auto;cursor:pointer;transition:left .7s ease,top .7s ease,opacity .6s;border:0;background:none;padding:0;font:inherit;color:inherit}
-.bot:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:12px}
-.cara{position:relative;width:50px;height:50px;margin:0 auto;border-radius:50%;background:#fff;border:5px solid var(--c);display:grid;place-items:center;font-size:24px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
-.bot.fijo .cara{border-style:dashed}
-.bot.muerto .cara{filter:grayscale(1);opacity:.7}
-.nombre{display:block;margin-top:3px;font-size:11.5px;font-weight:600;line-height:1.15;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 4px}
-.dinero{display:inline-block;margin-top:2px;font-size:11px;font-variant-numeric:tabular-nums;color:#10301a;font-weight:700;background:#fff;border-radius:6px;padding:0 5px}
-.burbuja{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:4px;white-space:nowrap;font-size:11px;background:#fff;border-radius:10px;padding:3px 8px;box-shadow:0 2px 6px rgba(0,0,0,.2);opacity:0;transition:opacity .3s}
-.burbuja.ver{opacity:1}
-.bot.sel .cara{box-shadow:0 0 0 4px #fff,0 0 0 7px var(--c)}
+/* ---- Leyenda de casas ---- */
+#niveles{max-width:1400px;margin:6px auto 0;padding:10px 24px 4px;display:flex;gap:6px;flex-wrap:wrap}
+#niveles figure{margin:0;flex:1 1 120px;background:rgba(255,255,255,.72);color:var(--tinta);border-radius:10px;padding:4px 8px 8px;text-align:center}
+#niveles svg{width:100%;max-width:120px;height:74px}
+#niveles figcaption{font-size:12.5px;line-height:1.3}
+#niveles figcaption b{display:block;font-size:13px}
+.nota{max-width:1400px;margin:0 auto;padding:6px 24px 120px;font-size:.85rem;opacity:.85;line-height:1.5}
 
 /* ---- Línea de tiempo ---- */
-#tiempo{position:sticky;bottom:0;z-index:5;background:var(--tinta);color:#fff;padding:12px 20px}
-#tiempo .fila{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-#tiempo button{font:600 14px "Segoe UI",sans-serif;background:#fff;color:var(--tinta);border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
-#tiempo button:focus-visible,#tiempo input:focus-visible,#tiempo select:focus-visible{outline:3px solid var(--s4);outline-offset:2px}
-#tiempo input[type=range]{flex:1;min-width:200px;accent-color:var(--s4)}
-#tiempo select{font:14px "Segoe UI",sans-serif;border-radius:8px;padding:6px}
-#tiempo .info{font-size:13px;color:#c9d4e3}
+#tiempo{position:fixed;left:0;right:0;bottom:0;background:rgba(20,22,26,.92);color:#fff;padding:10px 18px;z-index:30}
+#tiempo .fila{max-width:1400px;margin:0 auto;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#tiempo button{background:var(--amarillo);color:#111;border:0;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer;font-size:.95rem}
+#tiempo input[type=range]{flex:1;min-width:200px;accent-color:var(--amarillo)}
+#tiempo select{background:#2a2d33;color:#fff;border:1px solid #555;border-radius:6px;padding:4px}
+#tiempo .info{font-size:.85rem;opacity:.85}
+#tiempo button:focus-visible,#tiempo input:focus-visible,#tiempo select:focus-visible{outline:3px solid var(--amarillo);outline-offset:2px}
 
 /* ---- Biografía ---- */
-#bio{position:fixed;top:0;right:0;width:min(400px,100%);height:100%;overflow:auto;background:var(--papel);box-shadow:-8px 0 30px rgba(0,0,0,.25);transform:translateX(105%);transition:transform .35s;z-index:10;padding:22px}
+#bio{position:fixed;top:0;right:0;bottom:0;width:min(400px,100%);background:var(--papel);color:var(--tinta);z-index:40;padding:20px 22px 90px;overflow-y:auto;
+  box-shadow:-6px 0 24px rgba(0,0,0,.25);transform:translateX(105%);transition:transform .3s}
 #bio.abierta{transform:none}
-#bio h2{margin:0;font-size:28px;line-height:1.1}
-#bio .cerrar{float:right;font-size:14px;border:1px solid #ccd;background:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}
-#bio .lado{color:var(--tinta-suave);font-size:13px;margin:6px 0 14px}
-#bio .skill{background:#f1f5f9;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45}
-#bio dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;margin:14px 0}
-#bio dt{color:var(--tinta-suave)} #bio dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
-#bio h3{font-size:14px;margin:18px 0 6px}
-#bio ol{list-style:none;margin:0;padding:0;font-size:12.5px;line-height:1.4}
-#bio li{padding:7px 0;border-top:1px solid #e6eaf0}
-#bio li time{display:block;color:var(--tinta-suave);font-size:11.5px}
-.gana{color:var(--gana)} .pierde{color:var(--pierde)}
-.nota{max-width:1200px;margin:0 auto;padding:14px 20px 20px;color:#eef0f3;font-size:12.5px;line-height:1.5}
-@media (prefers-reduced-motion:reduce){.bot,#astro,#cielo,#bio{transition:none}}
-@media (max-width:640px){h1{font-size:30px}.reloj .hora{font-size:32px}.bot{width:70px;margin-left:-35px}.cara{width:42px;height:42px;font-size:20px}}
+#bio h2{margin:0 0 4px;font-size:1.6rem}
+#bio .lado{margin:0 0 10px;color:var(--suave);font-size:.9rem;line-height:1.45}
+#bio .ahora{background:#f3efe4;border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:.92rem}
+#bio .skill{background:#f6f6f6;border-radius:8px;padding:8px 10px;font-size:.86rem;line-height:1.45;margin-bottom:10px}
+#bio dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 10px;font-size:.92rem}
+#bio dt{color:var(--suave)} #bio dd{margin:0;font-weight:600}
+#bio h3{margin:14px 0 6px;font-size:1.05rem}
+#bio ol{list-style:none;padding:0;margin:0;font-size:.86rem;line-height:1.4}
+#bio li{padding:6px 0;border-bottom:1px solid #eee}
+#bio time{display:block;color:var(--suave);font-size:.78rem}
+#bio .cerrar{float:right;background:#eee;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+@media (prefers-reduced-motion: reduce){ .rombo{animation:none} .bot{transition:none} #bio{transition:none} }
 </style>
 </head>
 <body>
-<header id="cielo">
-  <div id="astro" aria-hidden="true"></div>
-  <div class="cabeza">
-    <div>
-      <h1>Ciudad Arena</h1>
-      <p id="lema">Cada bot vive donde le alcanza. Entre más gana, más arriba de la colina se muda. Si pierde el 80%, termina en el panteón.</p>
-    </div>
-    <div class="reloj"><div class="hora num" id="hora">--:--</div><div class="fecha" id="fecha"></div></div>
+<header>
+  <div>
+    <h1>Ciudad Arena</h1>
+    <p id="lema">Cada bot vive según el dinero que ha ganado con sus trades. Su casa crece o se cae a pedazos; de día va a trabajar a La Bolsa y de noche duerme, salvo los que operan cripto.</p>
+  </div>
+  <div>
+    <div class="reloj" id="hora">--:--</div>
+    <div id="fecha"></div>
+    <div class="estados" id="estados"></div>
   </div>
 </header>
 
-<main id="colina">
-  <div id="barrios"></div>
-  <div id="vecinos"></div>
-</main>
+<div id="marco"><div id="mundo">
+  <svg id="mapa" role="img" aria-label="Mapa del pueblo con las casas de los bots"></svg>
+  <div id="gente"></div>
+</div></div>
 
+<section id="niveles" aria-label="Cómo vive cada nivel"></section>
 <p class="nota" id="nota"></p>
 
 <div id="tiempo">
@@ -101,7 +118,7 @@ h1{margin:0;font-size:40px;font-weight:700;letter-spacing:-.5px;line-height:1}
     <button id="play" type="button">Reproducir la historia</button>
     <input id="slider" type="range" min="0" value="0" aria-label="Hora de la simulación">
     <label class="info">Velocidad
-      <select id="vel"><option value="400">Lenta</option><option value="140" selected>Normal</option><option value="45">Rápida</option></select>
+      <select id="vel"><option value="500">Lenta</option><option value="200" selected>Normal</option><option value="70">Rápida</option></select>
     </label>
     <span class="info" id="cuenta"></span>
   </div>
@@ -110,177 +127,402 @@ h1{margin:0;font-size:40px;font-weight:700;letter-spacing:-.5px;line-height:1}
 <aside id="bio" aria-label="Biografía del bot"></aside>
 
 <script>
-const D = {"info": {"capital": 10000.0, "prueba": false}, "bots": [{"nombre": "Holder", "tipo": "fijo", "asiento": 1, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Compra un poco de cada uno de los 30 activos en cuanto abre su mercado y aguanta (la vara de medir)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 9997.0], [1797130800000, 9996.2]]}, {"nombre": "Azar", "tipo": "fijo", "asiento": 2, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Lanza una moneda cada 6 horas por cada activo (¿alguien le gana a la suerte?)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 9998.0], [1797130800000, 9996.78]]}, {"nombre": "Rotador", "tipo": "fijo", "asiento": 3, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Cada día se queda con los 3 activos que más subieron en 7 días", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 9985.01], [1797130800000, 9977.8]]}, {"nombre": "Régimen", "tipo": "fijo", "asiento": 4, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Solo invierte si el 'clima' del mercado es sano: tendencia del SPY + amplitud [skill crypto-regime adaptada]", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 10000.0], [1797130800000, 10000.0]]}, {"nombre": "Equilibrista", "tipo": "fijo", "asiento": 5, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Reparte según la volatilidad de cada activo, una vez al día [skill volatility-target]", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 9999.33], [1797130800000, 9999.37]]}, {"nombre": "Cruce", "tipo": "evolutivo", "asiento": 1, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Cruce de promedios 20h/50h · solo compra · 10% por posición · 30 activos (24 de bolsa, 6 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 9991.0], [1797130800000, 9988.6]]}, {"nombre": "Rebote", "tipo": "evolutivo", "asiento": 2, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "RSI 14h (niveles 30/55) · solo compra · 10% por posición · 30 activos (24 de bolsa, 6 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 10000.0], [1797130800000, 10000.0]]}, {"nombre": "Bandas", "tipo": "evolutivo", "asiento": 3, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Bollinger 20h x2.0: busca extremos y sale al centro · solo compra · 10% por posición · 30 activos (24 de bolsa, 6 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 10000.0], [1797130800000, 10000.0]]}, {"nombre": "Tortuga", "tipo": "evolutivo", "asiento": 4, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Rompimientos de 55h, sale con 20h · solo compra · 10% por posición · 30 activos (24 de bolsa, 6 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 10000.0], [1797130800000, 10000.0]]}, {"nombre": "MACD", "tipo": "evolutivo", "asiento": 5, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "MACD 12/26/9 · solo compra · 10% por posición · 30 activos (24 de bolsa, 6 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 9998.5], [1797130800000, 9992.81]]}, {"nombre": "Cohete", "tipo": "evolutivo", "asiento": 6, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Impulso: movimientos de 3.0% en 24h · solo compra · 10% por posición · 30 activos (24 de bolsa, 6 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 10000.0], [1797130800000, 10000.0]]}, {"nombre": "Novato A", "tipo": "evolutivo", "asiento": 7, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Cruce de promedios 24h/134h · compra o apuesta a la baja · 14% por posición · 21 activos (16 de bolsa, 5 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 9989.5], [1797130800000, 9994.01]]}, {"nombre": "Novato B", "tipo": "evolutivo", "asiento": 8, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "MACD 7/39/4 · solo apuesta a la baja · 10% por posición · 18 activos (14 de bolsa, 4 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 9997.0], [1797130800000, 9992.64]]}, {"nombre": "Novato C", "tipo": "evolutivo", "asiento": 9, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Rompimientos de 156h, sale con 74h · compra o apuesta a la baja · stop 15.1% · 10% por posición · 17 activos (14 de bolsa, 3 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 10000.0], [1797130800000, 10000.0]]}, {"nombre": "Novato D", "tipo": "evolutivo", "asiento": 10, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Bollinger 43h x3.0: busca extremos y sale al centro · compra o apuesta a la baja · a favor de la tendencia del activo (prom. 24 velas) · se frena tras 2 pérdidas · 10% por posición · 24 activos (20 de bolsa, 4 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 10000.0], [1797130800000, 10000.0]]}, {"nombre": "Novato E", "tipo": "evolutivo", "asiento": 11, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Impulso: movimientos de 3.0% en 79h · solo compra · 14% por posición · 15 activos (12 de bolsa, 3 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 10000.0], [1797130800000, 10000.0]]}, {"nombre": "Novato F", "tipo": "evolutivo", "asiento": 12, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Impulso: movimientos de 2.9% en 85h · solo compra · toma ganancia 24.2% · 10% por posición · 13 activos (9 de bolsa, 4 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 10000.0], [1797130800000, 10000.0]]}], "eventos": [{"t": 1797127200000, "bot": "Holder", "corto": "Compré BTC", "largo": "Compró BTC por $333.33 a $47,973.86."}, {"t": 1797127200000, "bot": "Holder", "corto": "Compré ETH", "largo": "Compró ETH por $333.33 a $1,471.49."}, {"t": 1797127200000, "bot": "Holder", "corto": "Compré SOL", "largo": "Compró SOL por $333.33 a $57.65."}, {"t": 1797127200000, "bot": "Holder", "corto": "Compré XRP", "largo": "Compró XRP por $333.33 a $0.78."}, {"t": 1797127200000, "bot": "Holder", "corto": "Compré BNB", "largo": "Compró BNB por $333.33 a $453.73."}, {"t": 1797127200000, "bot": "Holder", "corto": "Compré DOGE", "largo": "Compró DOGE por $333.33 a $0.05."}, {"t": 1797127200000, "bot": "Azar", "corto": "Compré BTC", "largo": "Compró BTC por $333.33 a $47,973.86."}, {"t": 1797127200000, "bot": "Azar", "corto": "Compré SOL", "largo": "Compró SOL por $333.33 a $57.65."}, {"t": 1797127200000, "bot": "Azar", "corto": "Compré BNB", "largo": "Compró BNB por $333.33 a $453.73."}, {"t": 1797127200000, "bot": "Azar", "corto": "Compré DOGE", "largo": "Compró DOGE por $333.33 a $0.05."}, {"t": 1797127200000, "bot": "Rotador", "corto": "Compré BTC", "largo": "Compró BTC por $3,333.33 a $47,973.86."}, {"t": 1797127200000, "bot": "Rotador", "corto": "Compré ETH", "largo": "Compró ETH por $3,333.33 a $1,471.49."}, {"t": 1797127200000, "bot": "Rotador", "corto": "Compré DOGE", "largo": "Compró DOGE por $3,333.33 a $0.05."}, {"t": 1797127200000, "bot": "Equilibrista", "corto": "Compré BTC", "largo": "Compró BTC por $135.22 a $47,973.86."}, {"t": 1797127200000, "bot": "Equilibrista", "corto": "Compré ETH", "largo": "Compró ETH por $144.82 a $1,471.49."}, {"t": 1797127200000, "bot": "Equilibrista", "corto": "Compré BNB", "largo": "Compró BNB por $165.60 a $453.73."}, {"t": 1797127200000, "bot": "Cruce", "corto": "Compré BTC", "largo": "Compró BTC por $1,000.00 a $47,973.86."}, {"t": 1797127200000, "bot": "Cruce", "corto": "Compré ETH", "largo": "Compró ETH por $1,000.00 a $1,471.49."}, {"t": 1797127200000, "bot": "Cruce", "corto": "Compré SOL", "largo": "Compró SOL por $1,000.00 a $57.65."}, {"t": 1797127200000, "bot": "Cruce", "corto": "Compré XRP", "largo": "Compró XRP por $1,000.00 a $0.78."}, {"t": 1797127200000, "bot": "Cruce", "corto": "Compré BNB", "largo": "Compró BNB por $1,000.00 a $453.73."}, {"t": 1797127200000, "bot": "Cruce", "corto": "Compré DOGE", "largo": "Compró DOGE por $1,000.00 a $0.05."}, {"t": 1797127200000, "bot": "MACD", "corto": "Compré DOGE", "largo": "Compró DOGE por $1,000.00 a $0.05."}, {"t": 1797127200000, "bot": "Novato A", "corto": "Compré BTC", "largo": "Compró BTC por $1,400.00 a $47,973.86."}, {"t": 1797127200000, "bot": "Novato A", "corto": "Compré ETH", "largo": "Compró ETH por $1,400.00 a $1,471.49."}, {"t": 1797127200000, "bot": "Novato A", "corto": "Aposté a que baja SOL", "largo": "Apostó $1,400.00 a que SOL baja (precio $57.59)."}, {"t": 1797127200000, "bot": "Novato A", "corto": "Aposté a que baja XRP", "largo": "Apostó $1,400.00 a que XRP baja (precio $0.78)."}, {"t": 1797127200000, "bot": "Novato A", "corto": "Aposté a que baja DOGE", "largo": "Apostó $1,400.00 a que DOGE baja (precio $0.05)."}, {"t": 1797127200000, "bot": "Novato B", "corto": "Aposté a que baja BTC", "largo": "Apostó $1,000.00 a que BTC baja (precio $47,925.92)."}, {"t": 1797127200000, "bot": "Novato B", "corto": "Aposté a que baja XRP", "largo": "Apostó $1,000.00 a que XRP baja (precio $0.78)."}, {"t": 1797130800000, "bot": "MACD", "corto": "Compré ETH", "largo": "Compró ETH por $999.58 a $1,471.83."}, {"t": 1797130800000, "bot": "MACD", "corto": "Compré BNB", "largo": "Compró BNB por $999.58 a $453.63."}, {"t": 1797130800000, "bot": "Novato B", "corto": "Cerré apuesta en BTC -$3.31", "largo": "Cerró su apuesta a la baja en BTC (señal) y perdió $3.31."}, {"t": 1797130800000, "bot": "Novato B", "corto": "Cerré apuesta en XRP -$4.03", "largo": "Cerró su apuesta a la baja en XRP (señal) y perdió $4.03."}]};
+const D = {"info": {"capital": 10000.0, "prueba": false}, "bots": [{"nombre": "Holder", "tipo": "fijo", "asiento": 1, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Compra un poco de cada uno de los 30 activos en cuanto abre su mercado y aguanta (la vara de medir)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 9997.0], [1797130800000, 9996.2]], "bolsa": 0.8}, {"nombre": "Azar", "tipo": "fijo", "asiento": 2, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Lanza una moneda cada 6 horas por cada activo (¿alguien le gana a la suerte?)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 9998.0], [1797130800000, 9996.78]], "bolsa": 0.8}, {"nombre": "Rotador", "tipo": "fijo", "asiento": 3, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Cada día se queda con los 3 activos que más subieron en 7 días", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 9985.01], [1797130800000, 9977.8]], "bolsa": 0.8}, {"nombre": "Régimen", "tipo": "fijo", "asiento": 4, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Solo invierte si el 'clima' del mercado es sano: tendencia del SPY + amplitud [skill crypto-regime adaptada]", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 10000.0], [1797130800000, 10000.0]], "bolsa": 0.8}, {"nombre": "Equilibrista", "tipo": "fijo", "asiento": 5, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Reparte según la volatilidad de cada activo, una vez al día [skill volatility-target]", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 9999.33], [1797130800000, 9999.37]], "bolsa": 0.8}, {"nombre": "Cruce", "tipo": "evolutivo", "asiento": 1, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Cruce de promedios 20h/50h · solo compra · 10% por posición · 30 activos (24 de bolsa, 6 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 9991.0], [1797130800000, 9988.6]], "bolsa": 0.8}, {"nombre": "Rebote", "tipo": "evolutivo", "asiento": 2, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "RSI 14h (niveles 30/55) · solo compra · 10% por posición · 30 activos (24 de bolsa, 6 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 10000.0], [1797130800000, 10000.0]], "bolsa": 0.8}, {"nombre": "Bandas", "tipo": "evolutivo", "asiento": 3, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Bollinger 20h x2.0: busca extremos y sale al centro · solo compra · 10% por posición · 30 activos (24 de bolsa, 6 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 10000.0], [1797130800000, 10000.0]], "bolsa": 0.8}, {"nombre": "Tortuga", "tipo": "evolutivo", "asiento": 4, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Rompimientos de 55h, sale con 20h · solo compra · 10% por posición · 30 activos (24 de bolsa, 6 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 10000.0], [1797130800000, 10000.0]], "bolsa": 0.8}, {"nombre": "MACD", "tipo": "evolutivo", "asiento": 5, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "MACD 12/26/9 · solo compra · 10% por posición · 30 activos (24 de bolsa, 6 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 9998.5], [1797130800000, 9992.81]], "bolsa": 0.8}, {"nombre": "Cohete", "tipo": "evolutivo", "asiento": 6, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Impulso: movimientos de 3.0% en 24h · solo compra · 10% por posición · 30 activos (24 de bolsa, 6 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 10000.0], [1797130800000, 10000.0]], "bolsa": 0.8}, {"nombre": "Novato A", "tipo": "evolutivo", "asiento": 7, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Cruce de promedios 24h/134h · compra o apuesta a la baja · 14% por posición · 21 activos (16 de bolsa, 5 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 9989.5], [1797130800000, 9994.01]], "bolsa": 0.7619047619047619}, {"nombre": "Novato B", "tipo": "evolutivo", "asiento": 8, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "MACD 7/39/4 · solo apuesta a la baja · 10% por posición · 18 activos (14 de bolsa, 4 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 9997.0], [1797130800000, 9992.64]], "bolsa": 0.7777777777777778}, {"nombre": "Novato C", "tipo": "evolutivo", "asiento": 9, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Rompimientos de 156h, sale con 74h · compra o apuesta a la baja · stop 15.1% · 10% por posición · 17 activos (14 de bolsa, 3 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 10000.0], [1797130800000, 10000.0]], "bolsa": 0.8235294117647058}, {"nombre": "Novato D", "tipo": "evolutivo", "asiento": 10, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Bollinger 43h x3.0: busca extremos y sale al centro · compra o apuesta a la baja · a favor de la tendencia del activo (prom. 24 velas) · se frena tras 2 pérdidas · 10% por posición · 24 activos (20 de bolsa, 4 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 10000.0], [1797130800000, 10000.0]], "bolsa": 0.8333333333333334}, {"nombre": "Novato E", "tipo": "evolutivo", "asiento": 11, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Impulso: movimientos de 3.0% en 79h · solo compra · 14% por posición · 15 activos (12 de bolsa, 3 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 10000.0], [1797130800000, 10000.0]], "bolsa": 0.8}, {"nombre": "Novato F", "tipo": "evolutivo", "asiento": 12, "nacio": 1797127200000, "murio": null, "reemplazado": false, "generacion": 1, "padre": null, "madre": null, "hijos": 0, "skill": "Impulso: movimientos de 2.9% en 85h · solo compra · toma ganancia 24.2% · 10% por posición · 13 activos (9 de bolsa, 4 cripto)", "aprendizajes": 0, "practicas": 0, "curva": [[1797127200000, 10000.0], [1797130800000, 10000.0]], "bolsa": 0.6923076923076923}], "eventos": [{"t": 1797127200000, "bot": "Holder", "corto": "Compré BTC", "largo": "Compró BTC por $333.33 a $47,973.86.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Holder", "corto": "Compré ETH", "largo": "Compró ETH por $333.33 a $1,471.49.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Holder", "corto": "Compré SOL", "largo": "Compró SOL por $333.33 a $57.65.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Holder", "corto": "Compré XRP", "largo": "Compró XRP por $333.33 a $0.78.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Holder", "corto": "Compré BNB", "largo": "Compró BNB por $333.33 a $453.73.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Holder", "corto": "Compré DOGE", "largo": "Compró DOGE por $333.33 a $0.05.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Azar", "corto": "Compré BTC", "largo": "Compró BTC por $333.33 a $47,973.86.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Azar", "corto": "Compré SOL", "largo": "Compró SOL por $333.33 a $57.65.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Azar", "corto": "Compré BNB", "largo": "Compró BNB por $333.33 a $453.73.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Azar", "corto": "Compré DOGE", "largo": "Compró DOGE por $333.33 a $0.05.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Rotador", "corto": "Compré BTC", "largo": "Compró BTC por $3,333.33 a $47,973.86.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Rotador", "corto": "Compré ETH", "largo": "Compró ETH por $3,333.33 a $1,471.49.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Rotador", "corto": "Compré DOGE", "largo": "Compró DOGE por $3,333.33 a $0.05.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Equilibrista", "corto": "Compré BTC", "largo": "Compró BTC por $135.22 a $47,973.86.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Equilibrista", "corto": "Compré ETH", "largo": "Compró ETH por $144.82 a $1,471.49.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Equilibrista", "corto": "Compré BNB", "largo": "Compró BNB por $165.60 a $453.73.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Cruce", "corto": "Compré BTC", "largo": "Compró BTC por $1,000.00 a $47,973.86.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Cruce", "corto": "Compré ETH", "largo": "Compró ETH por $1,000.00 a $1,471.49.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Cruce", "corto": "Compré SOL", "largo": "Compró SOL por $1,000.00 a $57.65.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Cruce", "corto": "Compré XRP", "largo": "Compró XRP por $1,000.00 a $0.78.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Cruce", "corto": "Compré BNB", "largo": "Compró BNB por $1,000.00 a $453.73.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Cruce", "corto": "Compré DOGE", "largo": "Compró DOGE por $1,000.00 a $0.05.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "MACD", "corto": "Compré DOGE", "largo": "Compró DOGE por $1,000.00 a $0.05.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Novato A", "corto": "Compré BTC", "largo": "Compró BTC por $1,400.00 a $47,973.86.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Novato A", "corto": "Compré ETH", "largo": "Compró ETH por $1,400.00 a $1,471.49.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Novato A", "corto": "Aposté a que baja SOL", "largo": "Apostó $1,400.00 a que SOL baja (precio $57.59).", "k": "CORTO", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Novato A", "corto": "Aposté a que baja XRP", "largo": "Apostó $1,400.00 a que XRP baja (precio $0.78).", "k": "CORTO", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Novato A", "corto": "Aposté a que baja DOGE", "largo": "Apostó $1,400.00 a que DOGE baja (precio $0.05).", "k": "CORTO", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Novato B", "corto": "Aposté a que baja BTC", "largo": "Apostó $1,000.00 a que BTC baja (precio $47,925.92).", "k": "CORTO", "bolsa": false, "r": null}, {"t": 1797127200000, "bot": "Novato B", "corto": "Aposté a que baja XRP", "largo": "Apostó $1,000.00 a que XRP baja (precio $0.78).", "k": "CORTO", "bolsa": false, "r": null}, {"t": 1797130800000, "bot": "MACD", "corto": "Compré ETH", "largo": "Compró ETH por $999.58 a $1,471.83.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797130800000, "bot": "MACD", "corto": "Compré BNB", "largo": "Compró BNB por $999.58 a $453.63.", "k": "COMPRA", "bolsa": false, "r": null}, {"t": 1797130800000, "bot": "Novato B", "corto": "Cerré apuesta en BTC -$3.31", "largo": "Cerró su apuesta a la baja en BTC (señal) y perdió $3.31.", "k": "CIERRA CORTO", "bolsa": false, "r": -3.30659471223714}, {"t": 1797130800000, "bot": "Novato B", "corto": "Cerré apuesta en XRP -$4.03", "largo": "Cerró su apuesta a la baja en XRP (señal) y perdió $4.03.", "k": "CIERRA CORTO", "bolsa": false, "r": -4.027222056325644}]};
 const CAP = D.info.capital;
-const BARRIOS = [
-  {n:"Magnate",     lugar:"Las Colinas",     casa:"🏰", min:1.10, c:"var(--t1)"},
-  {n:"Acomodado",   lugar:"Residencial",     casa:"🏡", min:1.03, c:"var(--t2)"},
-  {n:"Clase media", lugar:"El Barrio",       casa:"🏠", min:0.97, c:"var(--t3)"},
-  {n:"Apretado",    lugar:"La Vecindad",     casa:"🏚️", min:0.90, c:"var(--t4)"},
-  {n:"En crisis",   lugar:"El Albergue",     casa:"⛺", min:0.70, c:"var(--t5)"},
-  {n:"En la calle", lugar:"Bajo el puente",  casa:"📦", min:0.45, c:"var(--t6)"},
-  {n:"Terapia intensiva", lugar:"El Hospital", casa:"🏥", min:-1, c:"var(--t7)"},
-  {n:"Muerto",      lugar:"Panteón",         casa:"🪦", min:null, c:"var(--t8)", panteon:true},
+
+// ================= NIVELES Y CASAS =================
+const NIVELES = [
+  {n:"Magnate",           min:1.10, casa:"Mansión con alberca",      rango:"+10% o más"},
+  {n:"Acomodado",         min:1.03, casa:"Casa de dos pisos y coche", rango:"+3% a +10%"},
+  {n:"Clase media",       min:0.97, casa:"Casa sencilla",             rango:"−3% a +3%"},
+  {n:"Apretado",          min:0.90, casa:"Cuarto de lámina",          rango:"−10% a −3%"},
+  {n:"En crisis",         min:0.70, casa:"Casa de campaña",           rango:"−30% a −10%"},
+  {n:"En la calle",       min:0.45, casa:"Caja de cartón",            rango:"−55% a −30%"},
+  {n:"Terapia intensiva", min:-1,   casa:"Cama en el hospital",       rango:"peor que −55%"},
 ];
-const ALTO = 118, TRASLAPE = 14;
+const nivelDe = r => NIVELES.find(x => r >= x.min);
 
-// ---- Preparar datos por bot ----
-const BOTS = D.bots.map(b=>{
-  const mapa = new Map(b.curva.map(([t,e])=>[t,e]));
-  return {...b, mapa, c:"var(--s"+(((b.asiento-1)%8)+1)+")"};
-});
-const HORAS = [...new Set(BOTS.flatMap(b=>b.curva.map(x=>x[0])))].sort((a,b)=>a-b);
-const EVENTOS = new Map();   // t -> [{bot, texto}]
-D.eventos.forEach(e=>{ if(!EVENTOS.has(e.t)) EVENTOS.set(e.t,[]); EVENTOS.get(e.t).push(e); });
+// Colores de fachada del Centro de Mérida
+const FACHADAS = ["#e2a23b","#d9727c","#3fa7a3","#f0c93f","#4f7fc0","#9bbd5c","#e48b4f","#b886c4"];
+const PIELES = ["#f1c9a5","#dca777","#b07a52","#7e5137"];
+const hash = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
 
-const fmt$ = v => "$" + v.toLocaleString("es-MX",{minimumFractionDigits:0,maximumFractionDigits:0});
-const pct = v => (v>=0?"+":"") + (v*100).toFixed(1) + "%";
-const fh = ms => new Date(ms).toLocaleString("es-MX",{timeZone:"America/Merida",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+// ================= GEOMETRÍA ISOMÉTRICA =================
+const TW = 112, TH = 56, N = 11, OX = N*TW/2 + 30, OY = 150;
+const W = N*TW + 60, H = OY + N*TH + 60;
+const P = (x, y) => [OX + (x - y)*TW/2, OY + (x + y)*TH/2];          // punto del plano -> pantalla
+const pts = a => a.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+function shade(hex, k){
+  const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v*k)));
+  return "#" + [(n>>16)&255, (n>>8)&255, n&255].map(v => f(v).toString(16).padStart(2,"0")).join("");
+}
+// Caja isométrica centrada en (cx,cy) con medio-ancho a, medio-fondo b y altura h
+function caja(cx, cy, a, b, h, col, techo){
+  const N_=[cx,cy-b], E=[cx+a,cy], S=[cx,cy+b], O=[cx-a,cy], u=p=>[p[0],p[1]-h];
+  return `<polygon points="${pts([O,S,u(S),u(O)])}" fill="${shade(col,.78)}"/>` +
+         `<polygon points="${pts([S,E,u(E),u(S)])}" fill="${shade(col,.93)}"/>` +
+         `<polygon points="${pts([u(N_),u(E),u(S),u(O)])}" fill="${techo || shade(col,1.12)}"/>`;
+}
+// Ventana sobre la cara derecha (S->E) o izquierda (O->S) de una caja
+function ventana(cx, cy, a, b, lado, u0, u1, v0, v1){
+  const F = lado === "d" ? (u,v)=>[cx + u*a, cy + b - u*b - v] : (u,v)=>[cx - a + u*a, cy + u*b - v];
+  return pts([F(u0,v0), F(u1,v0), F(u1,v1), F(u0,v1)]);
+}
 
-// Estado de un bot en la hora t
+// ================= EL PLANO DEL PUEBLO =================
+const esCalle = g => g % 3 === 2;
+const BLOQUES = {bolsa:[1,1], kiosko:[2,1], hospital:[1,2], panteon:[3,3]};
+const centroBloque = ([bx,by]) => P(3*bx+1, 3*by+1);
+const usoBloque = (gx,gy) => { const b = [Math.floor(gx/3), Math.floor(gy/3)];
+  for (const [k,v] of Object.entries(BLOQUES)) if (v[0]===b[0] && v[1]===b[1]) return k; return null; };
+// Terrenos para casas, de los más céntricos a los de la orilla
+const LOTES = [];
+for (let gx=0; gx<N; gx++) for (let gy=0; gy<N; gy++)
+  if (!esCalle(gx) && !esCalle(gy) && !usoBloque(gx,gy)) LOTES.push({gx, gy, c:P(gx+.5, gy+.5), d:Math.hypot(gx+.5-5.5, gy+.5-5.5)});
+LOTES.sort((a,b) => a.d - b.d || a.gx - b.gx);
+
+const C_BOLSA = centroBloque(BLOQUES.bolsa), C_KIOSKO = centroBloque(BLOQUES.kiosko),
+      C_HOSP = centroBloque(BLOQUES.hospital), C_PANT = centroBloque(BLOQUES.panteon);
+
+function arbol(x, y, tipo){
+  const copa = tipo === "flamboyan" ? ["#e4532c","#c93d1f"] : ["#4f8f3e","#3d7631"];
+  return `<line x1="${x}" y1="${y}" x2="${x}" y2="${y-16}" stroke="#6b4a2b" stroke-width="3"/>
+    <ellipse cx="${x}" cy="${y-22}" rx="17" ry="11" fill="${copa[0]}"/><ellipse cx="${x+5}" cy="${y-19}" rx="8" ry="5" fill="${copa[1]}"/>`;
+}
+
+// Suelo (se dibuja una sola vez)
+function suelo(){
+  let s = "";
+  // base de tierra para que el pueblo parezca una maqueta
+  const [A,B,C,Dd] = [P(0,0), P(N,0), P(N,N), P(0,N)];
+  s += `<polygon points="${pts([Dd,C,[C[0],C[1]+22],[Dd[0],Dd[1]+22]])}" fill="#9b7650"/>`;
+  s += `<polygon points="${pts([C,B,[B[0],B[1]+22],[C[0],C[1]+22]])}" fill="#b58d61"/>`;
+  for (let gx=0; gx<N; gx++) for (let gy=0; gy<N; gy++){
+    const calle = esCalle(gx) || esCalle(gy), uso = usoBloque(gx,gy);
+    let f = calle ? "#ebe3cf" : "#93c065";
+    if (!calle && uso === "kiosko") f = (gx+gy)%2 ? "#ddd0b2" : "#d5c7a6";
+    if (!calle && (uso === "bolsa" || uso === "hospital")) f = "#d8d2c4";
+    if (!calle && uso === "panteon") f = "#86a95c";
+    if (!calle && !uso && hash(gx*31+gy) < .5) f = "#8db85f";
+    s += `<polygon points="${pts([P(gx,gy),P(gx+1,gy),P(gx+1,gy+1),P(gx,gy+1)])}" fill="${f}" stroke="${calle?"#e2d8c0":"#86ad5b"}" stroke-width=".6"/>`;
+  }
+  return s;
+}
+const SUELO = suelo();
+
+// ---- Edificios fijos (cada uno con su profundidad para dibujarse en orden) ----
+function edificiosFijos(abierta){
+  const L = [];
+  // La Bolsa: edificio colonial de piedra con arcos
+  { const [x,y] = C_BOLSA, a = TW*.82, b = TH*.82, h = 64;
+    let s = caja(x, y, a, b, h, "#eee4cc");
+    for (let i=0;i<5;i++){
+      s += `<polygon points="${ventana(x,y,a,b,"d",(i+.22)/5,(i+.78)/5,6,36)}" fill="${abierta?"#f3c55a":"#6d5c46"}"/>`;
+      s += `<polygon points="${ventana(x,y,a,b,"i",(i+.22)/5,(i+.78)/5,6,36)}" fill="${abierta?"#e3b44c":"#5d4e3b"}"/>`;
+    }
+    s += caja(x, y-h, a*.34, b*.34, 22, "#e7dcc1");
+    s += `<line x1="${x}" y1="${y-h-22}" x2="${x}" y2="${y-h-58}" stroke="#444" stroke-width="2"/><polygon points="${x},${y-h-58} ${x+22},${y-h-52} ${x},${y-h-46}" fill="#1a8f4a"/>`;
+    L.push({d: 8.1, s}); }
+  // Kiosko de la plaza (aquí se opera cripto, abierto 24 h)
+  { const [x,y] = C_KIOSKO;
+    let s = `<ellipse cx="${x}" cy="${y}" rx="${TW*.4}" ry="${TH*.4}" fill="#c8b994"/><ellipse cx="${x}" cy="${y-4}" rx="${TW*.4}" ry="${TH*.4}" fill="#e6dcc3"/>`;
+    for (let i=0;i<8;i++){ const an = i/8*Math.PI*2, px = x + Math.cos(an)*TW*.3, py = y - 4 + Math.sin(an)*TH*.3;
+      if (Math.sin(an) < 0) s += `<line x1="${px}" y1="${py}" x2="${px}" y2="${py-34}" stroke="#f7f3ea" stroke-width="3"/>`; }
+    for (let i=0;i<8;i++){ const an = i/8*Math.PI*2, px = x + Math.cos(an)*TW*.3, py = y - 4 + Math.sin(an)*TH*.3;
+      if (Math.sin(an) >= 0) s += `<line x1="${px}" y1="${py}" x2="${px}" y2="${py-34}" stroke="#fff" stroke-width="3"/>`; }
+    s += `<polygon points="${x-TW*.38},${y-38} ${x+TW*.38},${y-38} ${x},${y-70}" fill="#2f7d5b"/><ellipse cx="${x}" cy="${y-38}" rx="${TW*.38}" ry="${TH*.2}" fill="#276b4d"/>`;
+    s += `<polygon points="${x-TW*.38},${y-38} ${x+TW*.38},${y-38} ${x},${y-70}" fill="#358a64" opacity=".9"/>`;
+    L.push({d: 11.2, s});
+    [[-.8,-.8],[.8,-.8],[-.8,.8],[.8,.8]].forEach(([dx,dy],i)=>{ const [tx,ty] = P(7+dx, 4+dy);
+      L.push({d: 11 + dx + dy, s: arbol(tx, ty, i%2 ? "flamboyan" : "ramon")}); }); }
+  // Hospital
+  { const [x,y] = C_HOSP, a = TW*.78, b = TH*.78, h = 56;
+    let s = caja(x, y, a, b, h, "#f2f4f5");
+    for (let r=0;r<2;r++) for (let i=0;i<4;i++){
+      s += `<polygon points="${ventana(x,y,a,b,"d",(i+.25)/4,(i+.75)/4,10+r*22,24+r*22)}" fill="#7fa9c9"/>`;
+      s += `<polygon points="${ventana(x,y,a,b,"i",(i+.25)/4,(i+.75)/4,10+r*22,24+r*22)}" fill="#6d97b6"/>`; }
+    s += `<rect x="${x-5}" y="${y-h-15}" width="10" height="26" fill="#d62f2f"/><rect x="${x-13}" y="${y-h-7}" width="26" height="10" fill="#d62f2f"/>`;
+    L.push({d: 11.1, s}); }
+  // Faroles en las esquinas
+  [2.5,5.5,8.5].forEach(gx => [2.5,5.5,8.5].forEach(gy => { const [x,y] = P(gx+.38, gy+.38);
+    L.push({d: gx+gy+.76, s:`<line x1="${x}" y1="${y}" x2="${x}" y2="${y-30}" stroke="#2c2f33" stroke-width="2.2"/><rect x="${x-4}" y="${y-36}" width="8" height="7" rx="2" fill="#2c2f33"/>`, farol:[x,y-33]}); }));
+  return L;
+}
+
+// ---- Panteón: barda y tumbas ----
+function panteon(muertos){
+  const L = [], x0 = 9, y0 = 9, x1 = 11, y1 = 11, alto = 9;
+  const barda = (p,q) => `<polygon points="${pts([p,q,[q[0],q[1]-alto],[p[0],p[1]-alto]])}" fill="#f2efe8" stroke="#d6d0c2" stroke-width=".6"/>`;
+  L.push({d: 18, s: barda(P(x0,y0),P(x1,y0)) + barda(P(x0,y0),P(x0,y1))});
+  muertos.forEach((m,i) => { const [x,y] = tumba(i);
+    L.push({d: 18.5 + i*.01, s: caja(x, y, 7, 3.6, 10, "#bfc3c7") + `<line x1="${x}" y1="${y-10}" x2="${x}" y2="${y-22}" stroke="#8d939a" stroke-width="2"/><line x1="${x-5}" y1="${y-17}" x2="${x+5}" y2="${y-17}" stroke="#8d939a" stroke-width="2"/>`}); });
+  L.push({d: 22, s: barda(P(x0,y1),P(x1,y1)) + barda(P(x1,y0),P(x1,y1))});
+  return L;
+}
+const tumba = i => P(9.35 + (i%5)*.33, 9.35 + Math.floor(i/5)*.36);
+
+// ---- La casa de cada nivel ----
+// Devuelve {s: svg, luz: [polígonos de ventanas encendidas]}
+function casa(nivel, x, y, pared, encendida){
+  const vid = "#3d5d78", luz = [];
+  const vent = (cx,cy,a,b,lado,u0,u1,v0,v1) => { const p = ventana(cx,cy,a,b,lado,u0,u1,v0,v1); if (encendida) luz.push(p); return `<polygon points="${p}" fill="${vid}"/>`; };
+  let s = "";
+  switch (nivel){
+    case "Magnate": {
+      const [px,py] = [x + TW*.2, y + TH*.16];
+      s += `<polygon points="${pts([[px-TW*.16,py],[px,py-TH*.16],[px+TW*.16,py],[px,py+TH*.16]])}" fill="#e9e3d2"/><polygon points="${pts([[px-TW*.12,py],[px,py-TH*.12],[px+TW*.12,py],[px,py+TH*.12]])}" fill="#4cc1e6"/>`;
+      const a = TW*.27, b = TH*.27, cx = x - TW*.06, cy = y - TH*.06;
+      s += caja(cx, cy, a, b, 34, pared) + vent(cx,cy,a,b,"d",.15,.4,10,24) + vent(cx,cy,a,b,"d",.6,.85,10,24) + vent(cx,cy,a,b,"i",.3,.7,10,24);
+      s += caja(cx, cy-34, a*.8, b*.8, 24, shade(pared,1.06)) + vent(cx,cy-34,a*.8,b*.8,"d",.2,.8,6,18);
+      s += `<line x1="${x-TW*.3}" y1="${y+2}" x2="${x-TW*.3}" y2="${y-40}" stroke="#7a5a35" stroke-width="3"/>` +
+           [-1,1,-.5,.5].map(k=>`<ellipse cx="${x-TW*.3+k*10}" cy="${y-42+Math.abs(k)*4}" rx="12" ry="4" fill="#3f8f3a" transform="rotate(${k*25} ${x-TW*.3} ${y-42})"/>`).join("");
+      break; }
+    case "Acomodado": {
+      const a = TW*.25, b = TH*.25, cx = x - TW*.04, cy = y - TH*.05;
+      s += caja(cx, cy, a, b, 30, pared) + vent(cx,cy,a,b,"d",.15,.45,9,22) + vent(cx,cy,a,b,"i",.3,.7,9,22);
+      s += `<polygon points="${ventana(cx,cy,a,b,"d",.62,.85,0,18)}" fill="#6b4a2b"/>`;
+      s += caja(cx, cy-30, a, b, 24, pared, shade(pared,.6)) + vent(cx,cy-30,a,b,"d",.2,.8,6,18);
+      s += caja(x + TW*.24, y + TH*.12, 11, 6, 8, "#c0392b") + caja(x + TW*.24, y + TH*.12 - 8, 7, 4, 5, "#d6dde3");
+      break; }
+    case "Clase media": {
+      const a = TW*.24, b = TH*.24;
+      s += caja(x, y, a, b, 28, pared) + vent(x,y,a,b,"i",.3,.7,9,21) + vent(x,y,a,b,"d",.15,.4,9,21);
+      s += `<polygon points="${ventana(x,y,a,b,"d",.6,.82,0,17)}" fill="#6b4a2b"/>`;
+      s += caja(x - 6, y - 28, 5, 2.6, 9, "#2a2a2a");
+      break; }
+    case "Apretado": {
+      const a = TW*.19, b = TH*.19, gris = shade(pared, .8);
+      s += caja(x, y, a, b, 21, gris, "#a3adb6") + vent(x,y,a,b,"d",.25,.6,8,16);
+      s += `<polygon points="${ventana(x,y,a,b,"i",.55,.8,0,14)}" fill="#5c4630"/>`;
+      break; }
+    case "En crisis": {
+      const a = TW*.18, b = TH*.18, ap = [x, y-28];
+      s += `<polygon points="${pts([[x-a,y],[x,y+b],ap])}" fill="#3b6fa6"/><polygon points="${pts([[x,y+b],[x+a,y],ap])}" fill="#4f86c0"/>`;
+      s += `<polygon points="${pts([[x-3,y+b-1],[x+5,y+b-5],ap])}" fill="#22446a"/>`;
+      break; }
+    default: { // En la calle / Terapia intensiva: caja de cartón
+      s += caja(x, y+4, TW*.12, TH*.12, 12, "#b98b56") + `<polygon points="${pts([[x,y+4-12-TH*.12],[x+TW*.12,y+4-12],[x+TW*.18,y+4-18],[x+TW*.06,y+4-12-TH*.12-6]])}" fill="#a87b48"/>`;
+    }
+  }
+  return {s, luz};
+}
+function seVende(x, y){
+  return `<line x1="${x}" y1="${y+6}" x2="${x}" y2="${y-20}" stroke="#6b4a2b" stroke-width="2.5"/><rect x="${x-16}" y="${y-32}" width="32" height="14" rx="2" fill="#fff" stroke="#c0392b" stroke-width="1.5"/><text x="${x}" y="${y-22}" font-size="8" text-anchor="middle" fill="#c0392b" font-weight="700">SE VENDE</text>`;
+}
+
+// ================= LOS BOTS =================
+const BOTS = D.bots.map(b => ({...b, mapa:new Map(b.curva.map(([t,e]) => [t,e])),
+  c:"var(--s" + (((b.asiento-1)%8)+1) + ")", pared:FACHADAS[Math.floor(hash(b.nombre+"casa")*FACHADAS.length)],
+  piel:PIELES[Math.floor(hash(b.nombre+"piel")*PIELES.length)]}));
+const HORAS = [...new Set(BOTS.flatMap(b => b.curva.map(x => x[0])))].sort((a,b) => a-b);
+const EVENTOS = new Map();
+D.eventos.forEach(e => { if (!EVENTOS.has(e.t)) EVENTOS.set(e.t, []); EVENTOS.get(e.t).push(e); });
+
+// A cada bot le toca un terreno; si el dueño anterior murió, el terreno se reutiliza
+{ const dueños = LOTES.map(() => []);
+  [...BOTS].sort((a,b) => a.nacio - b.nacio).forEach(b => {
+    let i = dueños.findIndex(l => !l.length || (l[l.length-1].murio !== null && l[l.length-1].murio < b.nacio));
+    if (i < 0) i = dueños.length - 1;
+    dueños[i].push(b); b.lote = i; });
+  LOTES.forEach((l,i) => l.dueños = dueños[i]); }
+
+const fmt$ = v => "$" + Math.round(v).toLocaleString("es-MX");
+const pct = v => (v >= 0 ? "+" : "") + (v*100).toFixed(1) + "%";
+const fh = ms => new Date(ms).toLocaleString("es-MX",{timeZone:"America/Merida",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+function horaMerida(t){ const d = new Date(t - 6*3600000); return {h:d.getUTCHours(), dia:d.getUTCDay(), n:Math.floor((t - 6*3600000)/86400000)}; }
+
 function estadoEn(b, t){
   if (t < b.nacio) return null;
   let e = b.mapa.get(t);
-  if (e === undefined){                         // antes de su primer registro o después de morir
-    const prev = b.curva.filter(x=>x[0]<=t); if(!prev.length) return null;
-    e = prev[prev.length-1][1];
-  }
+  if (e === undefined){ const prev = b.curva.filter(x => x[0] <= t); if (!prev.length) return null; e = prev[prev.length-1][1]; }
   const muerto = b.murio !== null && t >= b.murio;
-  if (muerto && b.reemplazado && t > b.murio + 3*86400000) return {e, muerto, oculto:true};
-  const r = e / CAP;
-  const barrio = muerto ? BARRIOS.length-1 : BARRIOS.findIndex(x=>x.min!==null && r >= x.min);
-  // ánimo: cómo le fue en las últimas 24 h
-  const ayer = b.mapa.get(t - 86400000) ?? CAP;
-  const cambio = e / ayer - 1;
-  const cara = muerto ? "👻" : cambio > 0.02 ? "😄" : cambio > 0.003 ? "🙂" : cambio > -0.003 ? "😐" : cambio > -0.02 ? "😟" : "😱";
-  return {e, r, muerto, barrio, cara};
+  const ayer = b.mapa.get(t - 86400000) ?? CAP, cambio = e/ayer - 1;
+  const animo = muerto ? "#c7cbd1" : cambio > .003 ? "#35c24a" : cambio < -.003 ? "#e0463c" : "#e9c540";
+  return {e, muerto, oculto: muerto && t > b.murio + 3*86400000, nivel: nivelDe(e/CAP), animo, bebe: t - b.nacio < 2*86400000 && b.padre};
 }
 
-// ---- Dibujar barrios ----
-const contBarrios = document.getElementById("barrios");
-contBarrios.innerHTML = BARRIOS.map((x,k)=>`<section class="barrio ${x.panteon?"panteon":""}" style="background:${x.c};z-index:${k}">
-  <div class="letrero"><span class="casa" aria-hidden="true">${x.casa}</span><span><b>${x.lugar}</b><br>${x.panteon?"Los que perdieron el 80%":x.n+(x.min>0?" · desde "+pct(x.min-1):"")}</span></div></section>`).join("");
-
-// ---- Crear un muñequito por bot ----
-const vecinos = document.getElementById("vecinos");
-BOTS.forEach(b=>{
+// Muñequito estilo "Sims" con su rombo de ánimo
+function figura(b){
+  return `<svg viewBox="-15 -52 30 52" aria-hidden="true">
+    <polygon class="rombo" points="0,-52 5,-44 0,-36 -5,-44" stroke="rgba(0,0,0,.25)" stroke-width=".8"/>
+    <ellipse cx="0" cy="-1" rx="8" ry="2.6" fill="rgba(0,0,0,.22)"/>
+    <rect x="-5" y="-13" width="4" height="12" rx="1.5" fill="#2e3440"/><rect x="1" y="-13" width="4" height="12" rx="1.5" fill="#2e3440"/>
+    <rect x="-7" y="-25" width="14" height="14" rx="4" fill="${b.c}"/>
+    <circle cx="0" cy="-30" r="6" fill="${b.piel}"/>
+    ${b.tipo === "fijo" ? '<rect x="-7" y="-37.5" width="14" height="4" rx="1" fill="#222"/><rect x="-4.5" y="-41" width="9" height="5" rx="1" fill="#222"/>' : ""}
+  </svg>`;
+}
+const gente = document.getElementById("gente");
+BOTS.forEach(b => {
   const el = document.createElement("button");
-  el.type="button"; el.className = "bot" + (b.tipo==="fijo"?" fijo":""); el.style.setProperty("--c", b.c);
-  el.innerHTML = `<span class="burbuja"></span><span class="cara">🙂</span><span class="nombre">${b.nombre}</span><span class="dinero num"></span>`;
-  el.onclick = ()=>abrirBio(b);
-  el.setAttribute("aria-label", b.nombre);
-  vecinos.appendChild(el); b.el = el;
+  el.type = "button"; el.className = "bot"; el.setAttribute("aria-label", b.nombre);
+  el.innerHTML = `<span class="globo"></span>${figura(b)}<span class="zz">z z</span><span class="tag"><b>${b.nombre}</b><span class="num"></span></span>`;
+  el.onclick = () => abrirBio(b);
+  gente.appendChild(el); b.el = el; b.rombo = el.querySelector(".rombo");
 });
 
-// ---- Cielo según la hora de Mérida ----
-function cielo(t){
-  const h = Number(new Date(t).toLocaleString("en-US",{timeZone:"America/Merida",hour:"numeric",hour12:false})) % 24;
-  const cuerpo = document.getElementById("cielo"), astro = document.getElementById("astro");
-  let a,b,noche=false;
-  if (h>=6 && h<8){a="#f6b26b";b="#fde2c4";} else if (h>=8 && h<17){a="#5aa7e0";b="#cde6f7";}
-  else if (h>=17 && h<19){a="#e0785a";b="#f7c59f";} else {a="#0f1d3a";b="#2b3f6b";noche=true;}
-  cuerpo.style.setProperty("--cielo-a",a); cuerpo.style.setProperty("--cielo-b",b); cuerpo.classList.toggle("noche",noche);
-  // el sol (o la luna) cruza el cielo
-  const dia = !noche, f = dia ? (h-6)/13 : ((h+24-19)%24)/11;
-  astro.style.left = (50 + f*22) + "%"; astro.style.top = (60 - Math.sin(f*Math.PI)*44) + "px";
-  astro.style.background = dia ? "#ffd84d" : "#f1f1e6";
-  astro.style.boxShadow = dia ? "0 0 40px 12px rgba(255,216,77,.55)" : "0 0 24px 6px rgba(241,241,230,.35)";
+// Lugares donde se juntan
+function anillo(c, i, rx, ry, a0, a1, cupo){
+  const vuelta = Math.floor(i / cupo), j = i % cupo, f = cupo > 1 ? j/(cupo-1) : .5, an = (a1 === null ? a0 : a0 + (a1-a0)*f) * Math.PI/180, k = 1 + vuelta*.3;
+  return [c[0] + Math.cos(an)*rx*k, c[1] + Math.sin(an)*ry*k];
 }
+const LUGAR = {
+  bolsa:   i => anillo(C_BOLSA, i, TW*1.22, TH*1.22, [-30,-150,-90,10,170,50,130,90,-60,-120,30,150,70,110][i % 14], null, 14),
+  kiosko:  i => anillo(C_KIOSKO, i, TW*.98, TH*.98, -35, 215, 11),
+  hospital:i => anillo(C_HOSP, i, TW*1.08, TH*1.08, 30, 150, 8),
+};
+const DONDE = {casa:"en su casa", dormido:"en su casa, dormido", bolsa:"trabajando en La Bolsa", kiosko:"en el kiosko de la plaza",
+               hospital:"internado en el hospital", panteon:"en el panteón"};
 
-// ---- Pintar la ciudad en la hora k ----
-let k = HORAS.length - 1;
+// ================= PINTAR EL PUEBLO EN LA HORA k =================
+let k = HORAS.length - 1, ULTIMOS = new Map();
+const svg = document.getElementById("mapa");
+svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
 function pintar(){
-  const t = HORAS[k];
-  cielo(t);
-  document.getElementById("hora").textContent = new Date(t).toLocaleTimeString("es-MX",{timeZone:"America/Merida",hour:"2-digit",minute:"2-digit"});
+  const t = HORAS[k], {h, dia, n} = horaMerida(t);
+  const habil = dia >= 1 && dia <= 5, abierta = habil && h >= 9 && h <= 15;
+  const noche = h >= 19 || h < 6, oscuro = (h >= 21 || h < 5) ? .5 : noche || h === 6 ? .3 : 0;
+  // cielo
+  const cielo = h >= 6 && h < 8 ? ["#f3b06c","#fde3c6"] : h >= 8 && h < 17 ? ["#6fb2e4","#d4ecfa"] : h >= 17 && h < 19 ? ["#e07a5c","#f7c8a1"] : ["#0e1b38","#2a3e69"];
+  document.body.style.setProperty("--cielo-a", cielo[0]); document.body.style.setProperty("--cielo-b", cielo[1]);
+  document.body.classList.toggle("noche", noche);
+  document.getElementById("hora").textContent = new Date(t).toLocaleTimeString("es-MX",{timeZone:"America/Merida",hour:"numeric",minute:"2-digit"});
   document.getElementById("fecha").textContent = new Date(t).toLocaleDateString("es-MX",{timeZone:"America/Merida",weekday:"long",day:"numeric",month:"long"}) + " · hora de Mérida";
-  const ancho = vecinos.clientWidth;
-  const porBarrio = BARRIOS.map(()=>[]);
-  const estados = new Map();
-  BOTS.forEach(b=>{ const s = estadoEn(b,t); estados.set(b,s); if(s && !s.oculto) porBarrio[s.barrio].push(b); });
-  porBarrio.forEach((lista,bi)=>{
-    lista.sort((a,b)=>estados.get(b).e - estados.get(a).e);
-    const x0 = 230, util = Math.max(ancho - x0 - 40, 200), paso = Math.min(96, util / Math.max(lista.length,1));
-    lista.forEach((b,j)=>{
-      b.el.style.left = (x0 + 43 + j*paso) + "px";
-      b.el.style.top = (bi*(ALTO-TRASLAPE) + 24) + "px";
-      const esc = Math.max(0.55, Math.min(1, paso/92));      // si el barrio está lleno, se encogen para caber
-      b.el.style.transform = esc<1 ? `scale(${esc})` : ""; b.el.style.transformOrigin = "50% 0";
-    });
+  document.getElementById("estados").innerHTML =
+    `<span class="chip ${abierta?"":"cerrada"}"><b>La Bolsa:</b> ${abierta ? "abierta hasta las 3 p.m." : habil && h < 9 ? "abre a las 8:30 a.m." : habil ? "cerrada, abre mañana 8:30 a.m." : "cerrada por fin de semana"}</span>` +
+    `<span class="chip"><b>Kiosko cripto:</b> abierto 24 h</span>`;
+
+  // ¿dónde está cada bot?
+  const evs = EVENTOS.get(t) || [], cuenta = {bolsa:0, kiosko:0, hospital:0};
+  const muertos = BOTS.filter(b => b.murio !== null && t >= b.murio).sort((a,b) => a.murio - b.murio);
+  const items = [...edificiosFijos(abierta), ...panteon(muertos)], luces = [];
+  const estados = new Map(); ULTIMOS = estados;
+  BOTS.forEach(b => {
+    const s = estadoEn(b, t); estados.set(b, s);
+    if (!s || s.oculto) return;
+    const ev = evs.filter(e => e.bot === b.nombre).pop();
+    let lugar = "casa";
+    if (s.muerto) lugar = "panteon";
+    else if (s.nivel.n === "Terapia intensiva") lugar = "hospital";
+    else if (ev && (ev.k === "COMPRA" || ev.k === "VENTA" || ev.k === "CORTO" || ev.k === "CIERRA CORTO")) lugar = ev.bolsa ? "bolsa" : "kiosko";
+    else if (abierta && b.bolsa > 0) lugar = "bolsa";
+    else if (h >= 18 && h <= 21 && hash(b.nombre + n) < .35) lugar = "kiosko";
+    else if ((h >= 23 || h < 6) && !(b.bolsa < 1 && hash(b.nombre + "desvelo" + n) < .5)) lugar = "dormido";
+    s.lugar = lugar; s.ev = ev;
   });
-  const evs = EVENTOS.get(t) || [];
-  BOTS.forEach(b=>{
+  // casas
+  LOTES.forEach(l => {
+    const [x,y] = l.c, d = l.gx + l.gy + 1;
+    const b = [...l.dueños].reverse().find(o => o.nacio <= t);
+    if (!b){ if (hash(l.gx*7+l.gy) < .55) items.push({d, s: arbol(x, y+4, hash(l.gx+"a"+l.gy) < .5 ? "flamboyan" : "ramon")}); return; }
+    const s = estados.get(b);
+    if (s.muerto){ items.push({d, s: seVende(x, y)}); return; }
+    const despierto = noche && (s.lugar === "casa");
+    const c = casa(s.nivel.n, x, y, b.pared, despierto);
+    items.push({d, s: c.s}); luces.push(...c.luz);
+  });
+  items.sort((a,b) => a.d - b.d);
+  const faroles = items.filter(i => i.farol).map(i => i.farol);
+  svg.innerHTML = `<defs><radialGradient id="brillo"><stop offset="0" stop-color="#ffe7a0" stop-opacity=".75"/><stop offset="1" stop-color="#ffe7a0" stop-opacity="0"/></radialGradient></defs>` +
+    SUELO + items.map(i => i.s).join("") +
+    (oscuro ? `<rect width="${W}" height="${H}" fill="#0b1636" opacity="${oscuro}"/>` +
+      faroles.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="34" fill="url(#brillo)"/>`).join("") +
+      luces.map(p => `<polygon points="${p}" fill="#ffd76a"/>`).join("") +
+      (abierta ? "" : "") : "");
+
+  // gente
+  const k_ = Math.min(1.15, Math.max(.75, svg.clientWidth / W * 1.25));
+  gente.style.setProperty("--k", k_);
+  BOTS.forEach(b => {
     const s = estados.get(b), el = b.el;
-    if (!s || s.oculto){ el.style.opacity = 0; el.style.pointerEvents="none"; el.tabIndex=-1; return; }
-    el.style.opacity = 1; el.style.pointerEvents="auto"; el.tabIndex=0;
-    el.classList.toggle("muerto", s.muerto);
-    el.querySelector(".cara").textContent = s.cara;
-    el.querySelector(".dinero").textContent = fmt$(s.e);
-    el.querySelector(".dinero").className = "dinero num " + (s.e>=CAP?"gana":"pierde");
-    const ev = evs.filter(e=>e.bot===b.nombre).pop();
-    const bur = el.querySelector(".burbuja");
-    bur.textContent = ev ? ev.corto : ""; bur.classList.toggle("ver", !!ev);
+    if (!s || s.oculto){ el.style.opacity = 0; el.style.pointerEvents = "none"; el.tabIndex = -1; return; }
+    el.style.opacity = 1; el.style.pointerEvents = "auto"; el.tabIndex = 0;
+    let pos;
+    if (s.lugar === "panteon") pos = tumba(muertos.indexOf(b)).map((v,i) => v - (i ? 10 : 0));
+    else if (LUGAR[s.lugar]) pos = LUGAR[s.lugar](cuenta[s.lugar]++);
+    else { const [x,y] = LOTES[b.lote].c; pos = [x + TW*.2, y + TH*.32]; }
+    el.style.left = (pos[0]/W*100) + "%"; el.style.top = (pos[1]/H*100) + "%";
+    el.style.zIndex = Math.round(pos[1]);
+    el.classList.toggle("dormido", s.lugar === "dormido");
+    el.classList.toggle("fantasma", s.muerto);
+    el.classList.toggle("fuera", !!LUGAR[s.lugar]);
+    el.style.setProperty("--k", s.bebe ? k_*.72 : k_);
+    b.rombo.setAttribute("fill", s.animo);
+    const num = el.querySelector(".num"); num.textContent = s.muerto ? "descansa en paz" : fmt$(s.e); num.className = "num " + (s.muerto ? "" : s.e >= CAP ? "gana" : "pierde");
+    const g = el.querySelector(".globo"); g.textContent = s.ev ? s.ev.corto : ""; g.classList.toggle("ver", !!s.ev);
   });
-  const vivos = BOTS.filter(b=>{const s=estados.get(b);return s&&!s.muerto;}).length;
+  const vivos = BOTS.filter(b => { const s = estados.get(b); return s && !s.muerto; }).length;
   document.getElementById("slider").value = k;
-  document.getElementById("cuenta").textContent = `Hora ${k+1} de ${HORAS.length} · ${vivos} bots vivos`;
+  document.getElementById("cuenta").textContent = `Hora ${k+1} de ${HORAS.length} · ${vivos} vecinos vivos · ${muertos.length} en el panteón`;
   if (bioAbierta) abrirBio(bioAbierta, true);
 }
 
-// ---- Línea de tiempo ----
-const slider = document.getElementById("slider"), btn = document.getElementById("play");
-slider.max = HORAS.length - 1;
-slider.oninput = ()=>{ k = Number(slider.value); pintar(); };
-let reloj = null;
-function parar(){ clearInterval(reloj); reloj=null; btn.textContent = "Reproducir la historia"; }
-btn.onclick = ()=>{
-  if (reloj){ parar(); return; }
-  if (k >= HORAS.length-1) k = 0;
-  btn.textContent = "Pausar";
-  reloj = setInterval(()=>{ if(k>=HORAS.length-1){parar();return;} k++; pintar(); }, Number(document.getElementById("vel").value));
-};
-document.getElementById("vel").onchange = ()=>{ if(reloj){ parar(); btn.click(); } };
+// ================= LEYENDA DE NIVELES =================
+document.getElementById("niveles").innerHTML = NIVELES.map((x,i) => {
+  const c = casa(x.n, 60, 64, FACHADAS[i % FACHADAS.length], false);
+  return `<figure><svg viewBox="0 0 120 82" aria-hidden="true"><polygon points="${pts([[60,64-TH*.42],[60+TW*.42,64],[60,64+TH*.42],[60-TW*.42,64]])}" fill="#93c065"/>${c.s}</svg>
+    <figcaption><b>${x.n}</b>${x.casa}<br><span style="opacity:.75">${x.rango}</span></figcaption></figure>`;
+}).join("") + `<figure><svg viewBox="0 0 120 82" aria-hidden="true"><polygon points="${pts([[60,64-TH*.42],[60+TW*.42,64],[60,64+TH*.42],[60-TW*.42,64]])}" fill="#86a95c"/>${caja(60,62,7,3.6,12,"#bfc3c7")}<line x1="60" y1="50" x2="60" y2="36" stroke="#8d939a" stroke-width="2"/><line x1="55" y1="42" x2="65" y2="42" stroke="#8d939a" stroke-width="2"/></svg>
+    <figcaption><b>Muerto</b>Panteón<br><span style="opacity:.75">perdió el 80%</span></figcaption></figure>`;
 
-// ---- Biografía ----
+// ================= LÍNEA DE TIEMPO =================
+const slider = document.getElementById("slider"), btn = document.getElementById("play"), vel = document.getElementById("vel");
+slider.max = Math.max(HORAS.length - 1, 0);
+slider.oninput = () => { k = Number(slider.value); pintar(); };
+let reloj = null;
+const ajustarPaso = () => gente.style.setProperty("--dur", reloj ? Math.min(.8, vel.value/1000*.9) + "s" : ".8s");
+function parar(){ clearInterval(reloj); reloj = null; btn.textContent = "Reproducir la historia"; ajustarPaso(); }
+btn.onclick = () => {
+  if (reloj){ parar(); return; }
+  if (k >= HORAS.length - 1) k = 0;
+  btn.textContent = "Pausar";
+  reloj = setInterval(() => { if (k >= HORAS.length - 1){ parar(); return; } k++; pintar(); }, Number(vel.value));
+  ajustarPaso();
+};
+vel.onchange = () => { if (reloj){ parar(); btn.click(); } };
+
+// ================= BIOGRAFÍA =================
 let bioAbierta = null;
 function abrirBio(b, refrescar){
   bioAbierta = b;
-  BOTS.forEach(x=>x.el.classList.toggle("sel", x===b));
-  const t = HORAS[k], s = estadoEn(b,t) || {e:CAP,r:1};
-  const vida = b.curva.filter(x=>x[0]<=t).map(x=>x[1]);
-  const max = Math.max(CAP,...vida), min = Math.min(CAP,...vida);
-  const W=356,H=90, X=i=>i/(Math.max(vida.length-1,1))*W, Y=v=>H-6-(v-min)/((max-min)||1)*(H-12);
-  const linea = vida.length>1 ? `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Dinero de ${b.nombre} en el tiempo">
-     <line x1="0" x2="${W}" y1="${Y(CAP)}" y2="${Y(CAP)}" stroke="#b9c2cd" stroke-dasharray="4 4"/>
-     <path d="${vida.map((v,i)=>(i?"L":"M")+X(i).toFixed(1)+","+Y(v).toFixed(1)).join("")}" fill="none" stroke="${b.c}" stroke-width="2.5"/></svg>` : "";
-  const hechos = D.eventos.filter(e=>e.bot===b.nombre && e.t<=t).slice(-25).reverse();
-  const barrio = s.muerto ? BARRIOS[BARRIOS.length-1] : BARRIOS[s.barrio ?? 2];
+  BOTS.forEach(x => x.el.classList.toggle("sel", x === b));
+  const t = HORAS[k], s = ULTIMOS.get(b) || estadoEn(b, t) || {e:CAP, nivel:nivelDe(1)};
+  const lugar = s.lugar || (s.muerto ? "panteon" : "casa");
+  const vida = b.curva.filter(x => x[0] <= t).map(x => x[1]);
+  const max = Math.max(CAP, ...vida), min = Math.min(CAP, ...vida);
+  const Wg = 356, Hg = 90, X = i => i/(Math.max(vida.length-1,1))*Wg, Y = v => Hg-6-(v-min)/((max-min)||1)*(Hg-12);
+  const linea = vida.length > 1 ? `<svg viewBox="0 0 ${Wg} ${Hg}" width="100%" role="img" aria-label="Dinero de ${b.nombre} en el tiempo">
+     <line x1="0" x2="${Wg}" y1="${Y(CAP)}" y2="${Y(CAP)}" stroke="#b9c2cd" stroke-dasharray="4 4"/>
+     <path d="${vida.map((v,i) => (i?"L":"M") + X(i).toFixed(1) + "," + Y(v).toFixed(1)).join("")}" fill="none" stroke="${b.c}" stroke-width="2.5"/></svg>` : "";
+  const hechos = D.eventos.filter(e => e.bot === b.nombre && e.t <= t).slice(-25).reverse();
+  const opera = b.bolsa >= 1 ? "solo empresas y ETFs" : b.bolsa <= 0 ? "solo cripto" : `bolsa y cripto (${Math.round(b.bolsa*100)}% de lo que opera es de bolsa)`;
   document.getElementById("bio").innerHTML = `
     <button class="cerrar" type="button" onclick="cerrarBio()">Cerrar</button>
     <h2 style="color:${b.c}">${b.nombre}</h2>
-    <p class="lado">${b.tipo==="fijo"?"Control fijo: no aprende, sirve para comparar.":"Evolutivo, generación "+b.generacion+(b.padre?", hijo de "+b.padre+(b.madre?" y "+b.madre:""):", fundador")+(b.hijos?". Tiene "+b.hijos+(b.hijos>1?" hijos":" hijo"):"")+". Nació el "+fh(b.nacio)+"."}</p>
-    <div class="skill"><b>Su skill ${b.tipo==="fijo"?"":"actual"}:</b><br>${b.skill}</div>
+    <p class="lado">${b.tipo === "fijo" ? "Control fijo: no aprende, sirve para comparar." : "Evolutivo, generación " + b.generacion + (b.padre ? ", hijo de " + b.padre + (b.madre ? " y " + b.madre : "") : ", fundador") + (b.hijos ? ". Tiene " + b.hijos + (b.hijos > 1 ? " hijos" : " hijo") : "") + ". Nació el " + fh(b.nacio) + "."}</p>
+    <p class="ahora">${s.muerto ? "Murió el " + fh(b.murio) + "." : `Ahorita está <b>${DONDE[lugar]}</b>. Vive en: <b>${s.nivel.casa}</b> (${s.nivel.n}).`}</p>
+    <div class="skill"><b>Su skill ${b.tipo === "fijo" ? "" : "actual"}:</b><br>${b.skill}<br><br><b>Opera:</b> ${opera}</div>
     <dl>
-      <dt>Vive en</dt><dd>${barrio.casa} ${barrio.lugar}</dd>
-      <dt>Dinero</dt><dd class="${s.e>=CAP?"gana":"pierde"}">${fmt$(s.e)} (${pct(s.e/CAP-1)})</dd>
+      <dt>Dinero</dt><dd class="${s.e >= CAP ? "gana" : "pierde"}">${fmt$(s.e)} (${pct(s.e/CAP-1)})</dd>
       <dt>Mejor momento</dt><dd>${fmt$(max)}</dd>
       <dt>Peor momento</dt><dd>${fmt$(min)}</dd>
-      ${b.tipo==="fijo"?"":`<dt>Aprendizaje</dt><dd>${b.aprendizajes} mejoras en ${b.practicas} prácticas</dd>`}
+      ${b.tipo === "fijo" ? "" : `<dt>Aprendizaje</dt><dd>${b.aprendizajes} mejoras en ${b.practicas} prácticas</dd>`}
     </dl>
     ${linea}
     <h3>Su historia</h3>
-    <ol>${hechos.length? hechos.map(e=>`<li><time>${fh(e.t)}</time>${e.largo}</li>`).join("") : "<li>Todavía no le ha pasado nada.</li>"}</ol>`;
-  if(!refrescar){ document.getElementById("bio").classList.add("abierta"); document.querySelector("#bio .cerrar").focus(); }
+    <ol>${hechos.length ? hechos.map(e => `<li><time>${fh(e.t)}</time>${e.largo}</li>`).join("") : "<li>Todavía no le ha pasado nada.</li>"}</ol>`;
+  if (!refrescar){ document.getElementById("bio").classList.add("abierta"); document.querySelector("#bio .cerrar").focus(); }
 }
-function cerrarBio(){ bioAbierta=null; document.getElementById("bio").classList.remove("abierta"); BOTS.forEach(x=>x.el.classList.remove("sel")); }
-document.addEventListener("keydown",e=>{ if(e.key==="Escape") cerrarBio(); });
+function cerrarBio(){ bioAbierta = null; document.getElementById("bio").classList.remove("abierta"); BOTS.forEach(x => x.el.classList.remove("sel")); }
+document.addEventListener("keydown", e => { if (e.key === "Escape") cerrarBio(); });
 
-// ---- Arranque ----
-document.getElementById("vecinos").style.height = (BARRIOS.length*(ALTO-TRASLAPE)+TRASLAPE) + "px";
-document.getElementById("nota").textContent = (D.info.prueba ? "Prueba con datos de los últimos días. " : "Simulación en vivo hasta el 2 de enero. ") +
-  "Precios reales (Yahoo Finance para empresas y ETFs de EE.UU., Binance para cripto), dinero simulado. Línea punteada en la cara = control fijo que no aprende. La carita muestra cómo le fue en las últimas 24 horas. Haz clic en un bot para ver su biografía.";
+// ================= ARRANQUE =================
+document.getElementById("nota").textContent = (D.info.prueba ? "Prueba con datos de los últimos días. " : "Simulación en vivo hasta el 2 de enero de 2027. ") +
+  "Precios reales (Yahoo Finance para empresas y ETFs de EE.UU., Binance para cripto), dinero simulado. " +
+  "El rombo sobre cada bot es su ánimo: verde si ganó en las últimas 24 horas, amarillo si quedó igual, rojo si perdió. Los de gorra negra son controles fijos que no aprenden. " +
+  "Haz clic en un bot para ver su biografía.";
 window.addEventListener("resize", pintar);
-if (!HORAS.length){ document.getElementById("lema").textContent = "La ciudad abre en cuanto se cierre la primera hora."; }
+if (!HORAS.length) document.getElementById("lema").textContent = "El pueblo abre en cuanto se cierre la primera hora.";
 else pintar();
 </script>
 </body>
