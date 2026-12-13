@@ -4,7 +4,7 @@ name: Arena de bots
 
 on:
   schedule:
-    - cron: "7 * * * *"        # cada hora, al minuto 7 (GitHub a veces se retrasa; la arena se pone al corriente sola)
+    - cron: "7,37 * * * *"       # dos veces por hora (GitHub a veces se retrasa; la arena se pone al corriente sola)
   workflow_dispatch:            # botÃ³n "Run workflow" para correrla a mano
 
 permissions:
