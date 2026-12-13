@@ -719,11 +719,13 @@ def generar_vida(estado, archivo):
     bots, eventos = [], []
     for n in estado["orden"]:
         b = estado["bots"][n]
+        mercados = b["genoma"]["monedas"] if b["genoma"] else MONEDAS
         bots.append({"nombre": n, "tipo": b["tipo"], "asiento": b["asiento"], "nacio": b["nacio"], "murio": b["murio"],
                      "reemplazado": b["reemplazado"], "generacion": b["generacion"], "padre": b["padre"],
                      "madre": b.get("madre"), "hijos": b.get("hijos", 0),
                      "skill": describir(b["genoma"]) if b["genoma"] else b["desc"], "aprendizajes": b["aprendizajes"],
-                     "practicas": b["practicas"], "curva": b["curva"]})
+                     "practicas": b["practicas"], "curva": b["curva"],
+                     "bolsa": sum(1 for x in mercados if x not in CRIPTO) / max(len(mercados), 1)})
         for o in b["operaciones"]:
             m = o["moneda"].replace("USDT", "")
             if o["lado"] == "COMPRA":
@@ -737,10 +739,11 @@ def generar_vida(estado, archivo):
                 corto = "%s %s %s%s" % ("Cerré apuesta en" if apuesta else "Vendí", m, "+" if r >= 0 else "-", fmt_dinero(abs(r)))
                 largo = "%s %s (%s) y %s %s." % ("Cerró su apuesta a la baja en" if apuesta else "Vendió", m,
                                                   o.get("motivo") or "señal", "ganó" if r >= 0 else "perdió", fmt_dinero(abs(r)))
-            eventos.append({"t": o["t"], "bot": n, "corto": corto, "largo": largo})
+            eventos.append({"t": o["t"], "bot": n, "corto": corto, "largo": largo, "k": o["lado"],
+                            "bolsa": o["moneda"] not in CRIPTO, "r": o.get("resultado")})
     cortos = {"aprendió": "¡Aprendí algo nuevo!", "murió": "Me quedé sin dinero", "nació": "¡Acabo de nacer!"}
     for e in estado["bitacora"]:
-        eventos.append({"t": e["t"], "bot": e["bot"], "corto": cortos.get(e["evento"], e["evento"]),
+        eventos.append({"t": e["t"], "bot": e["bot"], "k": e["evento"], "corto": cortos.get(e["evento"], e["evento"]),
                         "largo": "<b>%s.</b> %s" % (e["evento"].capitalize(), e["texto"])})
     eventos.sort(key=lambda e: e["t"])
     info = {"capital": CAPITAL, "prueba": estado.get("prueba", False)}
