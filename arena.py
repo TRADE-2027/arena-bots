@@ -48,6 +48,8 @@ PREMIOS   = [{"id": "bronce", "nombre": "bronce", "meta": 1.05, "sin_multa_d": 3
              {"id": "plata", "nombre": "plata", "meta": 1.10, "sin_multa_d": 5, "doble_d": 7, "hijo": False, "estatua": False},
              {"id": "oro", "nombre": "oro", "meta": 1.20, "sin_multa_d": 7, "doble_d": 7, "hijo": True, "estatua": True},
              {"id": "diamante", "nombre": "diamante", "meta": 1.50, "sin_multa_d": 14, "doble_d": 14, "hijo": True, "estatua": True}]
+MIN_PARA_EXPULSAR = 6            # la expulsión semanal solo ocurre si quedan al menos 6 evolutivos vivos
+PROTEGIDO_H = 72                 # los recién nacidos no pueden ser expulsados en sus primeras 72 h
 COPIAS    = 3                    # intentos diarios de copiarle algo a un bot que va mejor
 MUERTE    = 0.20                 # muere al llegar a -80% (le queda 20% de su capital)
 LUTO_H    = 24                   # horas entre una muerte y el nacimiento del reemplazo
@@ -721,6 +723,40 @@ def premiar(estado, bot, eq, t, precios):
             nacer(estado, t, bot, pareja_para(bot, lista), random.Random("premio-%d-%s" % (t, bot["nombre"])), asiento,
                   "Regalo por la medalla de %s." % p["nombre"])
 
+def evolutivos_vivos(estado):
+    return [b for b in estado["bots"].values() if b["tipo"] == "evolutivo" and not b["muerto"]]
+
+def expulsion(estado, t, precios):
+    """Cada domingo a las 18:00 el bot evolutivo más pobre es expulsado del pueblo (muere)."""
+    vivos = evolutivos_vivos(estado)
+    if len(vivos) < MIN_PARA_EXPULSAR: return
+    elegibles = [b for b in vivos if t - b["nacio"] >= PROTEGIDO_H * HORA_MS]
+    if not elegibles: return
+    b = min(elegibles, key=lambda x: valor(x, precios))
+    for s in MONEDAS: cerrar(b, s, precios[s], t, "EXPULSIÓN")
+    eq = valor(b, precios); b["muerto"] = True; b["murio"] = t; b["expulsado"] = True
+    if b["curva"] and b["curva"][-1][0] == t: b["curva"][-1][1] = round(eq, 2)
+    estado["bitacora"].append({"t": t, "evento": "expulsado", "bot": b["nombre"],
+        "texto": "Fue el más pobre de la semana (%s, %+.1f%%) y lo expulsaron del pueblo. Mañana nace en su lugar un hijo de los dos mejores."
+                 % (fmt_dinero(eq), (eq / CAPITAL - 1) * 100)})
+
+def rivalidades(estado, t, precios):
+    """Una vez al día: cada bot tiene de rival al que va justo arriba. Si ya lo rebasó, gana 1 día sin multas."""
+    vivos = sorted(evolutivos_vivos(estado), key=lambda b: -valor(b, precios))
+    for k, b in enumerate(vivos):
+        rival = b["mem"].get("rival")
+        r = estado["bots"].get(rival) if rival else None
+        if r and not r["muerto"] and valor(b, precios) > valor(r, precios):
+            b["mem"]["sin_multa_hasta"] = max(b["mem"].get("sin_multa_hasta", 0), t + 24 * HORA_MS)
+            b["rebases"] = b.get("rebases", 0) + 1
+            estado["bitacora"].append({"t": t, "evento": "rebasó", "bot": b["nombre"], "rival": rival,
+                "texto": "Rebasó a su rival %s (%s contra %s). Premio: 1 día sin multas."
+                         % (rival, fmt_dinero(valor(b, precios)), fmt_dinero(valor(r, precios)))})
+        nuevo = vivos[k - 1]["nombre"] if k > 0 else None             # el líder no tiene a quién perseguir
+        b["mem"]["rival"] = nuevo
+        hist = b.setdefault("rivales", [])
+        if not hist or hist[-1][1] != nuevo: hist.append([t, nuevo])
+
 def avanzar(estado, D):
     nuevas = [k for k, t in enumerate(D["t"]) if estado["ultima"] < t <= estado["fin"]]
     for i in nuevas:
@@ -742,6 +778,9 @@ def avanzar(estado, D):
                     "texto": "Llegó a %s (%.1f%%). Vivió %d horas." % (fmt_dinero(eq), (eq / CAPITAL - 1) * 100, len(bot["curva"]) + 1)})
             bot["curva"].append([t, round(eq, 2)])
             if bot["tipo"] == "evolutivo" and not bot["muerto"]: premiar(estado, bot, eq, t, precios)
+        if (t // HORA_MS) % 24 == 0:                                   # 18:00 Mérida
+            rivalidades(estado, t, precios)
+            if datetime.fromtimestamp(t / 1000, timezone.utc).weekday() == 0: expulsion(estado, t, precios)   # domingo
         if D["SPY"]["nuevo"][i]: estado.setdefault("bolsa_horas", []).append(t)
         estado["ultima"] = t; estado["precios"] = precios
     return len(nuevas)
@@ -776,7 +815,8 @@ def metricas(bot):
         sharpe = (m / sd) * math.sqrt(8760) if sd > 0 else None
     ventas = [o for o in bot["operaciones"] if es_cierre(o)]
     gan = [o["resultado"] for o in ventas if o["resultado"] > 0]; per = [-o["resultado"] for o in ventas if o["resultado"] <= 0]
-    return {"dinero": eq, "rend": eq / CAPITAL - 1, "caida": caida, "sharpe": sharpe, "ops": len(bot["operaciones"]),
+    multas = bot.get("multas", 0.0)
+    return {"dinero": eq, "rend": eq / CAPITAL - 1, "rend_trading": (eq + multas) / CAPITAL - 1, "caida": caida, "sharpe": sharpe, "ops": len(bot["operaciones"]),
             "aciertos": len(gan) / len(ventas) if ventas else None,
             "factor": sum(gan) / sum(per) if per and sum(per) > 0 else None,
             "comisiones": bot["comisiones"] + bot.get("financiamiento", 0.0), "multas": bot.get("multas", 0.0),
@@ -792,13 +832,13 @@ def generar_tablero(estado, archivo, titulo):
                  skill=describir(b["genoma"]) if b["genoma"] else b["desc"], aprendizajes=b["aprendizajes"],
                  practicas=b["practicas"], familia=b["familia"])
         filas.append(m)
-    ref = metricas(estado["bots"]["Holder"])["rend"]
-    spy = metricas(estado["bots"]["Solo S&P"])["rend"] if "Solo S&P" in estado["bots"] else None
+    ref = metricas(estado["bots"]["Holder"])["rend_trading"]
+    spy = metricas(estado["bots"]["Solo S&P"])["rend_trading"] if "Solo S&P" in estado["bots"] else None
     for f in filas:
         # Solo se compara si vivió el mismo periodo (los hijos nacen después)
         mismo = estado["bots"][f["nombre"]]["nacio"] == estado["inicio"]
-        f["vsref"] = f["rend"] - ref if mismo else None
-        f["vsspy"] = f["rend"] - spy if mismo and spy is not None else None
+        f["vsref"] = f["rend_trading"] - ref if mismo else None
+        f["vsspy"] = f["rend_trading"] - spy if mismo and spy is not None else None
     ops = sorted([dict(o, bot=n) for n in estado["orden"] for o in estado["bots"][n]["operaciones"]],
                  key=lambda o: o["t"], reverse=True)[:40]
     series = {n: estado["bots"][n]["curva"] for n in estado["orden"]}
@@ -821,7 +861,8 @@ def generar_vida(estado, archivo):
                      "skill": describir(b["genoma"]) if b["genoma"] else b["desc"], "aprendizajes": b["aprendizajes"],
                      "practicas": b["practicas"], "curva": b["curva"],
                      "bolsa": sum(1 for x in mercados if x not in CRIPTO) / max(len(mercados), 1),
-                     "medallas": b.get("medallas", [])})
+                     "medallas": b.get("medallas", []), "rivales": b.get("rivales", []),
+                     "multas": b.get("multas_log", []), "expulsado": b.get("expulsado", False)})
         for o in b["operaciones"]:
             m = o["moneda"].replace("USDT", "")
             if o["lado"] == "COMPRA":
@@ -844,6 +885,11 @@ def generar_vida(estado, archivo):
     for e in estado["bitacora"]:
         if e["evento"] == "copió": cortos["copió"] = "¡Le copié algo a %s!" % e.get("maestro", "otro")
         if e["evento"] == "premio": cortos["premio"] = "¡Gané la medalla de %s!" % e.get("medalla", "")
+        if e["evento"] == "expulsado": cortos["expulsado"] = "Me expulsaron del pueblo"
+        if e["evento"] == "rebasó":
+            cortos["rebasó"] = "¡Rebasé a %s!" % e.get("rival", "")
+            eventos.append({"t": e["t"], "bot": e.get("rival"), "k": "rebasado", "corto": "Me rebasó %s 😤" % e["bot"],
+                            "largo": "Su perseguidor %s lo rebasó." % e["bot"]})
         eventos.append({"t": e["t"], "bot": e["bot"], "k": e["evento"], "corto": cortos.get(e["evento"], e["evento"]),
                         "largo": "<b>%s.</b> %s" % (e["evento"].capitalize(), e["texto"])})
     eventos.sort(key=lambda e: e["t"])

@@ -113,7 +113,7 @@ def _examinar(estado, D_vivo, archivo):
         curva, ops = simular(b["tipo"], n, b["genoma"], DX, i0, i1)
         ret, caida = resumen(curva)
         pct_ex = percentil(ret, monos_ex)
-        ret_vivo = b["curva"][-1][1] / A.CAPITAL - 1 if b["curva"] else 0.0
+        ret_vivo = (b["curva"][-1][1] + b.get("multas", 0.0)) / A.CAPITAL - 1 if b["curva"] else 0.0   # sin multas
         pct_vivo = percentil(ret_vivo, monos_vivo) if monos_vivo and b["nacio"] == estado["inicio"] else None
         if b["tipo"] == "evolutivo" and ops < 10: veredicto = "No aprueba"   # casi no operó: no hay nada que evaluar
         elif pct_ex >= 0.90 and ret > max(holder_ret, spy_ret) and caida <= 0.35: veredicto = "Candidato"

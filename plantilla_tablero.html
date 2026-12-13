@@ -48,7 +48,7 @@ th:first-child,td:first-child,th.t,td.t{text-align:left}
 <header><h1>ARENA DE <span>BOTS</span></h1><p id="subt"></p></header>
 <main>
  <div class="kpis" id="kpis"></div>
- <div class="card"><h2>¿Quién va ganando?</h2><p class="sub">Ordenados por rendimiento. "vs Holder" = cuánto le gana (o pierde) a comprar un poco de todo y aguantar. "vs S&P 500" = cuánto le gana a solo comprar el S&P 500 y no hacer nada: la prueba más importante antes de usar dinero real.</p>
+ <div class="card"><h2>¿Quién va ganando?</h2><p class="sub">Ordenados por rendimiento. <b>Rend. del juego</b> = su dinero en la arena, con multas; decide quién vive, quién muere y quién gana premios. <b>Rend. de trading</b> = solo lo que ganó operando, sin multas: es el que importa para saber si una skill sirve con dinero real, y con él se calculan "vs Holder" y "vs S&amp;P 500".</p>
   <div class="scroll"><table id="tabla"></table></div></div>
  <div class="card"><h2>Rendimiento acumulado por hora</h2><p class="sub">% de ganancia o pérdida sobre los $10,000 iniciales. Si un bot llega a −80% muere. Pasa el mouse para ver cada hora.</p>
   <div class="legend" id="legend"></div><div id="chart"><svg id="svg"></svg><div id="tip"></div></div></div>
@@ -87,10 +87,10 @@ document.getElementById("kpis").innerHTML = kp.map(k=>`<div class="kpi"><div cla
 
 // Tabla
 const filas = [...D.filas].sort((a,b)=>(a.muerto-b.muerto)||(b.rend-a.rend));
-document.getElementById("tabla").innerHTML = `<tr><th>Bot y su skill actual</th><th class="t">Tipo</th><th class="t">Nivel de vida</th><th>Dinero</th><th>Rendimiento</th><th>vs Holder</th><th>vs S&amp;P 500</th><th>Caída máx.</th><th>Sharpe</th><th>Operaciones</th><th>% aciertos</th><th>Factor de ganancia</th><th>Comisiones y financiamiento</th><th>Multas por no operar</th></tr>` +
+document.getElementById("tabla").innerHTML = `<tr><th>Bot y su skill actual</th><th class="t">Tipo</th><th class="t">Nivel de vida</th><th>Dinero</th><th>Rend. del juego</th><th>Rend. de trading</th><th>vs Holder</th><th>vs S&amp;P 500</th><th>Caída máx.</th><th>Sharpe</th><th>Operaciones</th><th>% aciertos</th><th>Factor de ganancia</th><th>Comisiones y financiamiento</th><th>Multas por no operar</th></tr>` +
  filas.map(f=>`<tr><td>${SW(f.nombre)}<b>${f.nombre}</b> ${(f.medallas||[]).map(m=>MED[m]).join("")}<div class="desc">${f.skill}</div></td><td class="t">${f.tipo==="fijo"?"Control fijo":"Evolutivo · G"+f.generacion+"<div class=desc>aprendió "+f.aprendizajes+" de "+f.practicas+" prácticas"+(f.padre?" · hijo de "+f.padre+(f.madre?" y "+f.madre:""):"")+(f.hijos?" · "+f.hijos+(f.hijos>1?" hijos":" hijo"):"")+"</div>"}</td>
  <td class="t"><span class="tag ${f.muerto?'dead':''}">${f.muerto?'☠ ':''}${f.nivel}</span></td>
- <td>${fmt$(f.dinero)}</td><td class="${cls(f.rend)}">${pct(f.rend)}</td><td class="${cls(f.vsref)}">${f.nombre==="Holder"||f.vsref==null?"—":pct(f.vsref)}</td><td class="${cls(f.vsspy)}">${f.nombre==="Solo S&P"||f.vsspy==null?"—":pct(f.vsspy)}</td>
+ <td>${fmt$(f.dinero)}</td><td class="${cls(f.rend)}">${pct(f.rend)}</td><td class="${cls(f.rend_trading)}"><b>${pct(f.rend_trading)}</b></td><td class="${cls(f.vsref)}">${f.nombre==="Holder"||f.vsref==null?"—":pct(f.vsref)}</td><td class="${cls(f.vsspy)}">${f.nombre==="Solo S&P"||f.vsspy==null?"—":pct(f.vsspy)}</td>
  <td>${pct(-f.caida)}</td><td>${f.sharpe==null?"—":f.sharpe.toFixed(2)}</td><td>${f.ops}</td>
  <td>${f.aciertos==null?"—":(f.aciertos*100).toFixed(0)+"%"}</td><td>${f.factor==null?"—":f.factor.toFixed(2)}</td><td>${fmt$(f.comisiones)}</td><td>${f.tipo==="fijo"?"—":fmt$(f.multas)}</td></tr>`).join("");
 
@@ -101,7 +101,7 @@ document.getElementById("ops").innerHTML = `<tr><th class="t">Hora (Mérida)</th
  : `<tr><td class="t" colspan="7">Todavía no hay operaciones.</td></tr>`);
 
 // Bitácora
-const ICON={"aprendió":"🧠","copió":"🤝","murió":"☠","nació":"🐣","premio":"🏆"};
+const ICON={"aprendió":"🧠","copió":"🤝","expulsado":"🚪","rebasó":"🏁","murió":"☠","nació":"🐣","premio":"🏆"};
 document.getElementById("bitacora").innerHTML = `<tr><th class="t">Hora (Mérida)</th><th class="t">Evento</th><th class="t">Bot</th><th class="t">Detalle</th></tr>` +
  (D.bitacora.length? D.bitacora.map(b=>`<tr><td class="t" style="white-space:nowrap">${fh(b.t)}</td><td class="t" style="white-space:nowrap">${ICON[b.evento]||""} ${b.evento}</td><td class="t" style="white-space:nowrap">${COL[b.bot]?SW(b.bot):""}${b.bot}</td><td class="t desc" style="font-size:12px">${b.texto}</td></tr>`).join("")
  : `<tr><td class="t" colspan="4">Todavía no hay eventos. La primera práctica es al llegar las 18:00 (Mérida).</td></tr>`);
