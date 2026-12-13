@@ -48,7 +48,7 @@ th:first-child,td:first-child,th.t,td.t{text-align:left}
 <header><h1>ARENA DE <span>BOTS</span></h1><p id="subt"></p></header>
 <main>
  <div class="kpis" id="kpis"></div>
- <div class="card"><h2>¿Quién va ganando?</h2><p class="sub">Ordenados por rendimiento. "vs Holder" = cuánto le gana (o pierde) a simplemente comprar y aguantar.</p>
+ <div class="card"><h2>¿Quién va ganando?</h2><p class="sub">Ordenados por rendimiento. "vs Holder" = cuánto le gana (o pierde) a comprar un poco de todo y aguantar. "vs S&P 500" = cuánto le gana a solo comprar el S&P 500 y no hacer nada: la prueba más importante antes de usar dinero real.</p>
   <div class="scroll"><table id="tabla"></table></div></div>
  <div class="card"><h2>Rendimiento acumulado por hora</h2><p class="sub">% de ganancia o pérdida sobre los $10,000 iniciales. Si un bot llega a −80% muere. Pasa el mouse para ver cada hora.</p>
   <div class="legend" id="legend"></div><div id="chart"><svg id="svg"></svg><div id="tip"></div></div></div>
@@ -57,7 +57,7 @@ th:first-child,td:first-child,th.t,td.t{text-align:left}
  <div class="card"><h2>Últimas operaciones</h2><p class="sub">Las 40 más recientes de todos los bots (dinero simulado).</p>
   <div class="scroll"><table id="ops"></table></div></div>
  <p class="nota">Precios reales (Yahoo Finance para empresas y ETFs de EE.UU., Binance para cripto) · velas de 1 hora; la bolsa solo opera en su horario, la cripto 24/7 · dinero 100% simulado · comisión 0.10% + deslizamiento 0.05% por operación · compras y apuestas a la baja sin apalancamiento (las apuestas a la baja pagan 3% anual en bolsa y 0.01% cada 8 h en cripto).
- Con pocas semanas de datos las métricas son orientativas: un bot puede ganar por suerte. Antes de usar dinero real, fíjate en que le gane al Holder <b>y</b> al Azar con una caída máxima que tú aguantes.</p>
+ Con pocas semanas de datos las métricas son orientativas: un bot puede ganar por suerte. Antes de usar dinero real, fíjate en que le gane al S&amp;P 500, al Holder <b>y</b> al Azar con una caída máxima que tú aguantes.</p>
 </main>
 </div>
 <script>
@@ -86,10 +86,10 @@ document.getElementById("kpis").innerHTML = kp.map(k=>`<div class="kpi"><div cla
 
 // Tabla
 const filas = [...D.filas].sort((a,b)=>(a.muerto-b.muerto)||(b.rend-a.rend));
-document.getElementById("tabla").innerHTML = `<tr><th>Bot y su skill actual</th><th class="t">Tipo</th><th class="t">Nivel de vida</th><th>Dinero</th><th>Rendimiento</th><th>vs Holder</th><th>Caída máx.</th><th>Sharpe</th><th>Operaciones</th><th>% aciertos</th><th>Factor de ganancia</th><th>Comisiones y financiamiento</th></tr>` +
+document.getElementById("tabla").innerHTML = `<tr><th>Bot y su skill actual</th><th class="t">Tipo</th><th class="t">Nivel de vida</th><th>Dinero</th><th>Rendimiento</th><th>vs Holder</th><th>vs S&amp;P 500</th><th>Caída máx.</th><th>Sharpe</th><th>Operaciones</th><th>% aciertos</th><th>Factor de ganancia</th><th>Comisiones y financiamiento</th></tr>` +
  filas.map(f=>`<tr><td>${SW(f.nombre)}<b>${f.nombre}</b><div class="desc">${f.skill}</div></td><td class="t">${f.tipo==="fijo"?"Control fijo":"Evolutivo · G"+f.generacion+"<div class=desc>aprendió "+f.aprendizajes+" de "+f.practicas+" prácticas"+(f.padre?" · hijo de "+f.padre+(f.madre?" y "+f.madre:""):"")+(f.hijos?" · "+f.hijos+(f.hijos>1?" hijos":" hijo"):"")+"</div>"}</td>
  <td class="t"><span class="tag ${f.muerto?'dead':''}">${f.muerto?'☠ ':''}${f.nivel}</span></td>
- <td>${fmt$(f.dinero)}</td><td class="${cls(f.rend)}">${pct(f.rend)}</td><td class="${cls(f.vsref)}">${f.nombre==="Holder"?"—":pct(f.vsref)}</td>
+ <td>${fmt$(f.dinero)}</td><td class="${cls(f.rend)}">${pct(f.rend)}</td><td class="${cls(f.vsref)}">${f.nombre==="Holder"||f.vsref==null?"—":pct(f.vsref)}</td><td class="${cls(f.vsspy)}">${f.nombre==="Solo S&P"||f.vsspy==null?"—":pct(f.vsspy)}</td>
  <td>${pct(-f.caida)}</td><td>${f.sharpe==null?"—":f.sharpe.toFixed(2)}</td><td>${f.ops}</td>
  <td>${f.aciertos==null?"—":(f.aciertos*100).toFixed(0)+"%"}</td><td>${f.factor==null?"—":f.factor.toFixed(2)}</td><td>${fmt$(f.comisiones)}</td></tr>`).join("");
 

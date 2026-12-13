@@ -99,6 +99,7 @@ def examinar(estado, D_vivo, archivo):
 
     holder_ex, _ = simular("fijo", "Holder", None, DX, i0, i1)
     holder_ret = resumen(holder_ex)[0]
+    spy_ret = resumen(simular("fijo", "Solo S&P", None, DX, i0, i1)[0])[0]
     filas = []
     for n in estado["orden"]:
         b = estado["bots"][n]
@@ -109,7 +110,7 @@ def examinar(estado, D_vivo, archivo):
         ret_vivo = b["curva"][-1][1] / A.CAPITAL - 1 if b["curva"] else 0.0
         pct_vivo = percentil(ret_vivo, monos_vivo) if monos_vivo and b["nacio"] == estado["inicio"] else None
         if b["tipo"] == "evolutivo" and ops < 10: veredicto = "No aprueba"   # casi no operó: no hay nada que evaluar
-        elif pct_ex >= 0.90 and ret > holder_ret and caida <= 0.35: veredicto = "Candidato"
+        elif pct_ex >= 0.90 and ret > max(holder_ret, spy_ret) and caida <= 0.35: veredicto = "Candidato"
         elif pct_ex >= 0.75: veredicto = "Prometedor"
         else: veredicto = "No aprueba"
         filas.append({"nombre": n, "tipo": b["tipo"], "asiento": b["asiento"], "generacion": b["generacion"],
@@ -119,7 +120,7 @@ def examinar(estado, D_vivo, archivo):
                       "curva": [[t, round(e, 2)] for t, e in curva[::6]]})
     filas.sort(key=lambda f: f["pct_ex"], reverse=True)
     datos = {"generado": int(time.time() * 1000), "examen_ini": EXAMEN_INI, "examen_fin": EXAMEN_FIN,
-             "holder_ret": holder_ret, "monos_ex": monos_ex, "monos_vivo": monos_vivo, "horas_vivo": horas_vivo,
+             "holder_ret": holder_ret, "spy_ret": spy_ret, "monos_ex": monos_ex, "monos_vivo": monos_vivo, "horas_vivo": horas_vivo,
              "filas": filas, "prueba": estado.get("prueba", False), "capital": A.CAPITAL,
              "monos_p50": sorted(monos_ex)[len(monos_ex) // 2], "monos_p90": sorted(monos_ex)[int(len(monos_ex) * 0.9)]}
     plantilla = open(os.path.join(A.CARPETA, "plantilla_examen.html"), encoding="utf-8").read()

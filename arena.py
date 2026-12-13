@@ -481,6 +481,7 @@ FIJOS = [
     ("Rotador", "Cada día se queda con los 3 activos que más subieron en 7 días"),
     ("Régimen", "Solo invierte si el 'clima' del mercado es sano: tendencia del SPY + amplitud [skill crypto-regime adaptada]"),
     ("Equilibrista", "Reparte según la volatilidad de cada activo, una vez al día [skill volatility-target]"),
+    ("Solo S&P", "Compra el S&P 500 (SPY) con todo su dinero en cuanto abre la bolsa y no hace nada más: el inversionista pasivo"),
 ]
 
 def paso_fijo(bot, D, i, t, precios):
@@ -488,6 +489,11 @@ def paso_fijo(bot, D, i, t, precios):
     n = bot["nombre"]; mem = bot["mem"]
     nuevo_dia = (t // HORA_MS) % 24 == 0 or "decidio" not in mem
     total = valor(bot, precios)
+    if n == "Solo S&P":
+        if not mem.get("compro") and abierto(D, "SPY", i):
+            comprar(bot, "SPY", precios["SPY"], t, bot["efectivo"]); mem["compro"] = True
+        mem["decidio"] = True
+        return
     if n == "Holder":
         hechos = set(mem.setdefault("comprados", []))
         for s in MONEDAS:
@@ -668,8 +674,25 @@ def avanzar(estado, D):
                 estado["bitacora"].append({"t": t, "evento": "murió", "bot": nombre,
                     "texto": "Llegó a %s (%.1f%%). Vivió %d horas." % (fmt_dinero(eq), (eq / CAPITAL - 1) * 100, len(bot["curva"]) + 1)})
             bot["curva"].append([t, round(eq, 2)])
+        if D["SPY"]["nuevo"][i]: estado.setdefault("bolsa_horas", []).append(t)
         estado["ultima"] = t; estado["precios"] = precios
     return len(nuevas)
+
+def completar_fijos(estado, D):
+    """Si se agregó un control fijo nuevo, lo mete a la arena desde el primer día y le reconstruye su historia."""
+    hechos = []
+    for k, (nombre, desc) in enumerate(FIJOS, 1):
+        if nombre in estado["bots"]: continue
+        bot = bot_nuevo(nombre, "fijo", k, estado["inicio"], desc=desc)
+        for i, t in enumerate(D["t"]):
+            if estado["inicio"] <= t <= estado["ultima"]:
+                p = precios_en(D, i); paso_fijo(bot, D, i, t, p); bot["curva"].append([t, round(valor(bot, p), 2)])
+        estado["bots"][nombre] = bot
+        pos = max(j for j, n in enumerate(estado["orden"]) if estado["bots"][n]["tipo"] == "fijo") + 1
+        estado["orden"].insert(pos, nombre); hechos.append(nombre)
+    if "bolsa_horas" not in estado:
+        estado["bolsa_horas"] = [t for i, t in enumerate(D["t"]) if estado["inicio"] <= t <= estado["ultima"] and D["SPY"]["nuevo"][i]]
+    return hechos
 
 def fmt_dinero(x): return "${:,.2f}".format(x)
 
@@ -700,10 +723,13 @@ def generar_tablero(estado, archivo, titulo):
                  skill=describir(b["genoma"]) if b["genoma"] else b["desc"], aprendizajes=b["aprendizajes"],
                  practicas=b["practicas"], familia=b["familia"])
         filas.append(m)
-    ref = estado["bots"]["Holder"]
+    ref = metricas(estado["bots"]["Holder"])["rend"]
+    spy = metricas(estado["bots"]["Solo S&P"])["rend"] if "Solo S&P" in estado["bots"] else None
     for f in filas:
-        # Solo se compara contra el Holder si vivió el mismo periodo (los hijos nacen después)
-        f["vsref"] = f["rend"] - metricas(ref)["rend"] if estado["bots"][f["nombre"]]["nacio"] == estado["inicio"] else None
+        # Solo se compara si vivió el mismo periodo (los hijos nacen después)
+        mismo = estado["bots"][f["nombre"]]["nacio"] == estado["inicio"]
+        f["vsref"] = f["rend"] - ref if mismo else None
+        f["vsspy"] = f["rend"] - spy if mismo and spy is not None else None
     ops = sorted([dict(o, bot=n) for n in estado["orden"] for o in estado["bots"][n]["operaciones"]],
                  key=lambda o: o["t"], reverse=True)[:40]
     series = {n: estado["bots"][n]["curva"] for n in estado["orden"]}
@@ -746,7 +772,7 @@ def generar_vida(estado, archivo):
         eventos.append({"t": e["t"], "bot": e["bot"], "k": e["evento"], "corto": cortos.get(e["evento"], e["evento"]),
                         "largo": "<b>%s.</b> %s" % (e["evento"].capitalize(), e["texto"])})
     eventos.sort(key=lambda e: e["t"])
-    info = {"capital": CAPITAL, "prueba": estado.get("prueba", False)}
+    info = {"capital": CAPITAL, "prueba": estado.get("prueba", False), "bolsa_horas": estado.get("bolsa_horas")}
     plantilla = open(os.path.join(CARPETA, "plantilla_vida.html"), encoding="utf-8").read()
     with open(os.path.join(CARPETA, archivo), "w", encoding="utf-8") as f:
         f.write(plantilla.replace("__DATOS__", json.dumps({"info": info, "bots": bots, "eventos": eventos}, ensure_ascii=False)))
@@ -780,6 +806,7 @@ def main():
     if estado is None:
         estado = estado_nuevo(ultima - dias * 24 * HORA_MS, ultima, True) if prueba else estado_nuevo(ultima, FIN_MS, False)
 
+    for nombre in completar_fijos(estado, D): print("Nuevo control fijo agregado desde el inicio: %s" % nombre)
     n = avanzar(estado, D)
     with open(ruta, "w", encoding="utf-8") as f: json.dump(estado, f)
     generar_tablero(estado, arch_html, ("Prueba de %d días" % dias) if prueba else "Arena en vivo")

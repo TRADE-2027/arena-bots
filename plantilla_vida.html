@@ -129,6 +129,7 @@ header p{margin:4px 0 0;max-width:52ch;color:inherit;opacity:.85;line-height:1.4
 <script>
 const D = __DATOS__;
 const CAP = D.info.capital;
+const BOLSA_HORAS = D.info.bolsa_horas ? new Set(D.info.bolsa_horas) : null;   // horas en que de verdad abrió (sin festivos)
 
 // ================= NIVELES Y CASAS =================
 const NIVELES = [
@@ -380,7 +381,8 @@ const svg = document.getElementById("mapa");
 svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
 function pintar(){
   const t = HORAS[k], {h, dia, n} = horaMerida(t);
-  const habil = dia >= 1 && dia <= 5, abierta = habil && h >= 9 && h <= 15;
+  const habil = dia >= 1 && dia <= 5, horario = habil && h >= 9 && h <= 15;
+  const abierta = BOLSA_HORAS ? BOLSA_HORAS.has(t) : horario, festivo = horario && !abierta;
   const noche = h >= 19 || h < 6, oscuro = (h >= 21 || h < 5) ? .5 : noche || h === 6 ? .3 : 0;
   // cielo
   const cielo = h >= 6 && h < 8 ? ["#f3b06c","#fde3c6"] : h >= 8 && h < 17 ? ["#6fb2e4","#d4ecfa"] : h >= 17 && h < 19 ? ["#e07a5c","#f7c8a1"] : ["#0e1b38","#2a3e69"];
@@ -389,7 +391,7 @@ function pintar(){
   document.getElementById("hora").textContent = new Date(t).toLocaleTimeString("es-MX",{timeZone:"America/Merida",hour:"numeric",minute:"2-digit"});
   document.getElementById("fecha").textContent = new Date(t).toLocaleDateString("es-MX",{timeZone:"America/Merida",weekday:"long",day:"numeric",month:"long"}) + " · hora de Mérida";
   document.getElementById("estados").innerHTML =
-    `<span class="chip ${abierta?"":"cerrada"}"><b>La Bolsa:</b> ${abierta ? "abierta hasta las 3 p.m." : habil && h < 9 ? "abre a las 8:30 a.m." : habil ? "cerrada, abre mañana 8:30 a.m." : "cerrada por fin de semana"}</span>` +
+    `<span class="chip ${abierta?"":"cerrada"}"><b>La Bolsa:</b> ${abierta ? "abierta hasta las 3 p.m." : festivo ? "cerrada por día festivo" : habil && h < 9 ? "abre a las 8:30 a.m." : habil ? "cerrada, abre mañana 8:30 a.m." : "cerrada por fin de semana"}</span>` +
     `<span class="chip"><b>Kiosko cripto:</b> abierto 24 h</span>`;
 
   // ¿dónde está cada bot?

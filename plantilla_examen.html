@@ -51,7 +51,7 @@ td.bot{min-width:260px;max-width:360px}
   <p class="sub">Las barras grises son los 200 monos: cuántos terminaron con cada rendimiento en los 4 meses del examen. Cada punto de color es uno de nuestros bots. Entre más a la derecha de la montaña gris, menos probable que sea suerte. La línea roja marca el 90% de los monos.</p>
   <div id="hist"><svg id="svg"></svg><div id="tip"></div></div></div>
  <div class="card"><h2>Boletas de calificaciones</h2>
-  <p class="sub"><b>Candidato</b>: le gana al 90% de los monos, al Holder, y su peor caída fue de 35% o menos. <b>Prometedor</b>: le gana al 75% de los monos. Las 4 barritas son cada mes del examen (verde gana, rojo pierde): un bot sólido gana en varios meses, no en uno solo.</p>
+  <p class="sub"><b>Candidato</b>: le gana al 90% de los monos, al Holder y al S&amp;P 500, y su peor caída fue de 35% o menos. <b>Prometedor</b>: le gana al 75% de los monos. Las 4 barritas son cada mes del examen (verde gana, rojo pierde): un bot sólido gana en varios meses, no en uno solo.</p>
   <div class="scroll"><table id="tabla"></table></div></div>
  <p class="nota" id="nota"></p>
 </main>
@@ -70,7 +70,7 @@ const mejor = D.filas[0];
 document.getElementById("kpis").innerHTML = [
  ["Candidatos", cand+""], ["Prometedores", prom+""],
  ["Mejor calificado", mejor ? `${mejor.nombre} (${Math.round(mejor.pct_ex*100)}%)` : "—"],
- ["Holder en el examen", pct(D.holder_ret)], ["Mono típico (mediana)", pct(D.monos_p50)]
+ ["Holder en el examen", pct(D.holder_ret)], ["S&P 500 en el examen", pct(D.spy_ret)], ["Mono típico (mediana)", pct(D.monos_p50)]
 ].map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div></div>`).join("");
 
 // --- Tabla ---
