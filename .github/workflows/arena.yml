@@ -1,0 +1,34 @@
+# Corre la arena de bots cada hora en los servidores de GitHub (no depende de ninguna PC).
+# Solo lee precios públicos (Yahoo Finance y Binance). No usa claves ni se conecta a ninguna cuenta de inversión.
+name: Arena de bots
+
+on:
+  schedule:
+    - cron: "7 * * * *"        # cada hora, al minuto 7 (GitHub a veces se retrasa; la arena se pone al corriente sola)
+  workflow_dispatch:            # botón "Run workflow" para correrla a mano
+
+permissions:
+  contents: write               # para guardar el estado y las páginas actualizadas
+
+concurrency:
+  group: arena
+  cancel-in-progress: false     # nunca dos vueltas al mismo tiempo
+
+jobs:
+  correr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Avanzar la arena
+        run: python arena.py
+      - name: Guardar resultados
+        run: |
+          git config user.name "arena-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add arena_estado.json vida.html tablero.html examen.html examen_monos.json examen_datos.json
+          git diff --cached --quiet || git commit -m "Arena: actualización $(date -u +'%Y-%m-%d %H:%M') UTC"
+          git push

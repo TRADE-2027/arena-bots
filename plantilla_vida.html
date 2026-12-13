@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ciudad Arena</title>
+<style>
+:root{
+  --tinta:#1d2530; --tinta-suave:#55606e; --papel:#ffffff;
+  --cielo-a:#7fb8e6; --cielo-b:#cfe7f7;
+  --t1:#a3cc73; --t2:#90bf66; --t3:#7db159; --t4:#6aa14e; --t5:#5a8d45; --t6:#4b783c; --t7:#3d6534; --t8:#7a7f86;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647;
+  --gana:#0d7a2a; --pierde:#c23232;
+  font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--tinta);background:var(--t6)}
+h1,h2,.reloj,.barrio b,.num{font-family:Bahnschrift,"DIN Alternate","Segoe UI",sans-serif}
+
+/* ---- Cielo: cambia con la hora simulada ---- */
+#cielo{position:relative;padding:22px 28px 70px;background:linear-gradient(180deg,var(--cielo-a),var(--cielo-b));transition:background 1.2s}
+#astro{position:absolute;width:54px;height:54px;border-radius:50%;transition:left 1.2s,top 1.2s,background 1.2s,box-shadow 1.2s}
+.cabeza{position:relative;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;max-width:1200px;margin:0 auto}
+h1{margin:0;font-size:40px;font-weight:700;letter-spacing:-.5px;line-height:1}
+.cabeza p{margin:6px 0 0;font-size:14px;max-width:46ch}
+.reloj{text-align:right}
+.reloj .hora{font-size:44px;font-weight:600;line-height:1}
+.reloj .fecha{font-size:15px;margin-top:4px}
+#cielo.noche{color:#eef3fa} #cielo.noche .cabeza p{color:#c9d4e3}
+
+/* ---- La colina ---- */
+#colina{position:relative;max-width:1200px;margin:-48px auto 0;padding:0 16px}
+.barrio{position:relative;height:118px;border-radius:26px 26px 0 0;margin-top:-14px;padding:12px 18px;display:flex;align-items:flex-start}
+.barrio .letrero{position:relative;z-index:1;display:flex;gap:10px;align-items:center;font-size:13px;color:#10301a;background:rgba(255,255,255,.72);padding:5px 12px 5px 8px;border-radius:999px}
+.barrio .letrero .casa{font-size:22px}
+.barrio .letrero b{font-size:15px;font-weight:600}
+.barrio.panteon .letrero{color:#2a2d31}
+#vecinos{position:absolute;left:16px;right:16px;top:0;z-index:20;pointer-events:none}
+
+/* ---- Bots ---- */
+.bot{position:absolute;transition:left .7s ease,top .7s ease,opacity .6s,transform .7s;width:86px;margin-left:-43px;text-align:center;pointer-events:auto;cursor:pointer;transition:left .7s ease,top .7s ease,opacity .6s;border:0;background:none;padding:0;font:inherit;color:inherit}
+.bot:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:12px}
+.cara{position:relative;width:50px;height:50px;margin:0 auto;border-radius:50%;background:#fff;border:5px solid var(--c);display:grid;place-items:center;font-size:24px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.bot.fijo .cara{border-style:dashed}
+.bot.muerto .cara{filter:grayscale(1);opacity:.7}
+.nombre{display:block;margin-top:3px;font-size:11.5px;font-weight:600;line-height:1.15;background:rgba(255,255,255,.85);border-radius:6px;padding:2px 4px}
+.dinero{display:inline-block;margin-top:2px;font-size:11px;font-variant-numeric:tabular-nums;color:#10301a;font-weight:700;background:#fff;border-radius:6px;padding:0 5px}
+.burbuja{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:4px;white-space:nowrap;font-size:11px;background:#fff;border-radius:10px;padding:3px 8px;box-shadow:0 2px 6px rgba(0,0,0,.2);opacity:0;transition:opacity .3s}
+.burbuja.ver{opacity:1}
+.bot.sel .cara{box-shadow:0 0 0 4px #fff,0 0 0 7px var(--c)}
+
+/* ---- Línea de tiempo ---- */
+#tiempo{position:sticky;bottom:0;z-index:5;background:var(--tinta);color:#fff;padding:12px 20px}
+#tiempo .fila{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#tiempo button{font:600 14px "Segoe UI",sans-serif;background:#fff;color:var(--tinta);border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+#tiempo button:focus-visible,#tiempo input:focus-visible,#tiempo select:focus-visible{outline:3px solid var(--s4);outline-offset:2px}
+#tiempo input[type=range]{flex:1;min-width:200px;accent-color:var(--s4)}
+#tiempo select{font:14px "Segoe UI",sans-serif;border-radius:8px;padding:6px}
+#tiempo .info{font-size:13px;color:#c9d4e3}
+
+/* ---- Biografía ---- */
+#bio{position:fixed;top:0;right:0;width:min(400px,100%);height:100%;overflow:auto;background:var(--papel);box-shadow:-8px 0 30px rgba(0,0,0,.25);transform:translateX(105%);transition:transform .35s;z-index:10;padding:22px}
+#bio.abierta{transform:none}
+#bio h2{margin:0;font-size:28px;line-height:1.1}
+#bio .cerrar{float:right;font-size:14px;border:1px solid #ccd;background:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}
+#bio .lado{color:var(--tinta-suave);font-size:13px;margin:6px 0 14px}
+#bio .skill{background:#f1f5f9;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45}
+#bio dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;margin:14px 0}
+#bio dt{color:var(--tinta-suave)} #bio dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+#bio h3{font-size:14px;margin:18px 0 6px}
+#bio ol{list-style:none;margin:0;padding:0;font-size:12.5px;line-height:1.4}
+#bio li{padding:7px 0;border-top:1px solid #e6eaf0}
+#bio li time{display:block;color:var(--tinta-suave);font-size:11.5px}
+.gana{color:var(--gana)} .pierde{color:var(--pierde)}
+.nota{max-width:1200px;margin:0 auto;padding:14px 20px 20px;color:#eef0f3;font-size:12.5px;line-height:1.5}
+@media (prefers-reduced-motion:reduce){.bot,#astro,#cielo,#bio{transition:none}}
+@media (max-width:640px){h1{font-size:30px}.reloj .hora{font-size:32px}.bot{width:70px;margin-left:-35px}.cara{width:42px;height:42px;font-size:20px}}
+</style>
+</head>
+<body>
+<header id="cielo">
+  <div id="astro" aria-hidden="true"></div>
+  <div class="cabeza">
+    <div>
+      <h1>Ciudad Arena</h1>
+      <p id="lema">Cada bot vive donde le alcanza. Entre más gana, más arriba de la colina se muda. Si pierde el 80%, termina en el panteón.</p>
+    </div>
+    <div class="reloj"><div class="hora num" id="hora">--:--</div><div class="fecha" id="fecha"></div></div>
+  </div>
+</header>
+
+<main id="colina">
+  <div id="barrios"></div>
+  <div id="vecinos"></div>
+</main>
+
+<p class="nota" id="nota"></p>
+
+<div id="tiempo">
+  <div class="fila">
+    <button id="play" type="button">Reproducir la historia</button>
+    <input id="slider" type="range" min="0" value="0" aria-label="Hora de la simulación">
+    <label class="info">Velocidad
+      <select id="vel"><option value="400">Lenta</option><option value="140" selected>Normal</option><option value="45">Rápida</option></select>
+    </label>
+    <span class="info" id="cuenta"></span>
+  </div>
+</div>
+
+<aside id="bio" aria-label="Biografía del bot"></aside>
+
+<script>
+const D = __DATOS__;
+const CAP = D.info.capital;
+const BARRIOS = [
+  {n:"Magnate",     lugar:"Las Colinas",     casa:"🏰", min:1.10, c:"var(--t1)"},
+  {n:"Acomodado",   lugar:"Residencial",     casa:"🏡", min:1.03, c:"var(--t2)"},
+  {n:"Clase media", lugar:"El Barrio",       casa:"🏠", min:0.97, c:"var(--t3)"},
+  {n:"Apretado",    lugar:"La Vecindad",     casa:"🏚️", min:0.90, c:"var(--t4)"},
+  {n:"En crisis",   lugar:"El Albergue",     casa:"⛺", min:0.70, c:"var(--t5)"},
+  {n:"En la calle", lugar:"Bajo el puente",  casa:"📦", min:0.45, c:"var(--t6)"},
+  {n:"Terapia intensiva", lugar:"El Hospital", casa:"🏥", min:-1, c:"var(--t7)"},
+  {n:"Muerto",      lugar:"Panteón",         casa:"🪦", min:null, c:"var(--t8)", panteon:true},
+];
+const ALTO = 118, TRASLAPE = 14;
+
+// ---- Preparar datos por bot ----
+const BOTS = D.bots.map(b=>{
+  const mapa = new Map(b.curva.map(([t,e])=>[t,e]));
+  return {...b, mapa, c:"var(--s"+(((b.asiento-1)%8)+1)+")"};
+});
+const HORAS = [...new Set(BOTS.flatMap(b=>b.curva.map(x=>x[0])))].sort((a,b)=>a-b);
+const EVENTOS = new Map();   // t -> [{bot, texto}]
+D.eventos.forEach(e=>{ if(!EVENTOS.has(e.t)) EVENTOS.set(e.t,[]); EVENTOS.get(e.t).push(e); });
+
+const fmt$ = v => "$" + v.toLocaleString("es-MX",{minimumFractionDigits:0,maximumFractionDigits:0});
+const pct = v => (v>=0?"+":"") + (v*100).toFixed(1) + "%";
+const fh = ms => new Date(ms).toLocaleString("es-MX",{timeZone:"America/Merida",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+
+// Estado de un bot en la hora t
+function estadoEn(b, t){
+  if (t < b.nacio) return null;
+  let e = b.mapa.get(t);
+  if (e === undefined){                         // antes de su primer registro o después de morir
+    const prev = b.curva.filter(x=>x[0]<=t); if(!prev.length) return null;
+    e = prev[prev.length-1][1];
+  }
+  const muerto = b.murio !== null && t >= b.murio;
+  if (muerto && b.reemplazado && t > b.murio + 3*86400000) return {e, muerto, oculto:true};
+  const r = e / CAP;
+  const barrio = muerto ? BARRIOS.length-1 : BARRIOS.findIndex(x=>x.min!==null && r >= x.min);
+  // ánimo: cómo le fue en las últimas 24 h
+  const ayer = b.mapa.get(t - 86400000) ?? CAP;
+  const cambio = e / ayer - 1;
+  const cara = muerto ? "👻" : cambio > 0.02 ? "😄" : cambio > 0.003 ? "🙂" : cambio > -0.003 ? "😐" : cambio > -0.02 ? "😟" : "😱";
+  return {e, r, muerto, barrio, cara};
+}
+
+// ---- Dibujar barrios ----
+const contBarrios = document.getElementById("barrios");
+contBarrios.innerHTML = BARRIOS.map((x,k)=>`<section class="barrio ${x.panteon?"panteon":""}" style="background:${x.c};z-index:${k}">
+  <div class="letrero"><span class="casa" aria-hidden="true">${x.casa}</span><span><b>${x.lugar}</b><br>${x.panteon?"Los que perdieron el 80%":x.n+(x.min>0?" · desde "+pct(x.min-1):"")}</span></div></section>`).join("");
+
+// ---- Crear un muñequito por bot ----
+const vecinos = document.getElementById("vecinos");
+BOTS.forEach(b=>{
+  const el = document.createElement("button");
+  el.type="button"; el.className = "bot" + (b.tipo==="fijo"?" fijo":""); el.style.setProperty("--c", b.c);
+  el.innerHTML = `<span class="burbuja"></span><span class="cara">🙂</span><span class="nombre">${b.nombre}</span><span class="dinero num"></span>`;
+  el.onclick = ()=>abrirBio(b);
+  el.setAttribute("aria-label", b.nombre);
+  vecinos.appendChild(el); b.el = el;
+});
+
+// ---- Cielo según la hora de Mérida ----
+function cielo(t){
+  const h = Number(new Date(t).toLocaleString("en-US",{timeZone:"America/Merida",hour:"numeric",hour12:false})) % 24;
+  const cuerpo = document.getElementById("cielo"), astro = document.getElementById("astro");
+  let a,b,noche=false;
+  if (h>=6 && h<8){a="#f6b26b";b="#fde2c4";} else if (h>=8 && h<17){a="#5aa7e0";b="#cde6f7";}
+  else if (h>=17 && h<19){a="#e0785a";b="#f7c59f";} else {a="#0f1d3a";b="#2b3f6b";noche=true;}
+  cuerpo.style.setProperty("--cielo-a",a); cuerpo.style.setProperty("--cielo-b",b); cuerpo.classList.toggle("noche",noche);
+  // el sol (o la luna) cruza el cielo
+  const dia = !noche, f = dia ? (h-6)/13 : ((h+24-19)%24)/11;
+  astro.style.left = (50 + f*22) + "%"; astro.style.top = (60 - Math.sin(f*Math.PI)*44) + "px";
+  astro.style.background = dia ? "#ffd84d" : "#f1f1e6";
+  astro.style.boxShadow = dia ? "0 0 40px 12px rgba(255,216,77,.55)" : "0 0 24px 6px rgba(241,241,230,.35)";
+}
+
+// ---- Pintar la ciudad en la hora k ----
+let k = HORAS.length - 1;
+function pintar(){
+  const t = HORAS[k];
+  cielo(t);
+  document.getElementById("hora").textContent = new Date(t).toLocaleTimeString("es-MX",{timeZone:"America/Merida",hour:"2-digit",minute:"2-digit"});
+  document.getElementById("fecha").textContent = new Date(t).toLocaleDateString("es-MX",{timeZone:"America/Merida",weekday:"long",day:"numeric",month:"long"}) + " · hora de Mérida";
+  const ancho = vecinos.clientWidth;
+  const porBarrio = BARRIOS.map(()=>[]);
+  const estados = new Map();
+  BOTS.forEach(b=>{ const s = estadoEn(b,t); estados.set(b,s); if(s && !s.oculto) porBarrio[s.barrio].push(b); });
+  porBarrio.forEach((lista,bi)=>{
+    lista.sort((a,b)=>estados.get(b).e - estados.get(a).e);
+    const x0 = 230, util = Math.max(ancho - x0 - 40, 200), paso = Math.min(96, util / Math.max(lista.length,1));
+    lista.forEach((b,j)=>{
+      b.el.style.left = (x0 + 43 + j*paso) + "px";
+      b.el.style.top = (bi*(ALTO-TRASLAPE) + 24) + "px";
+      const esc = Math.max(0.55, Math.min(1, paso/92));      // si el barrio está lleno, se encogen para caber
+      b.el.style.transform = esc<1 ? `scale(${esc})` : ""; b.el.style.transformOrigin = "50% 0";
+    });
+  });
+  const evs = EVENTOS.get(t) || [];
+  BOTS.forEach(b=>{
+    const s = estados.get(b), el = b.el;
+    if (!s || s.oculto){ el.style.opacity = 0; el.style.pointerEvents="none"; el.tabIndex=-1; return; }
+    el.style.opacity = 1; el.style.pointerEvents="auto"; el.tabIndex=0;
+    el.classList.toggle("muerto", s.muerto);
+    el.querySelector(".cara").textContent = s.cara;
+    el.querySelector(".dinero").textContent = fmt$(s.e);
+    el.querySelector(".dinero").className = "dinero num " + (s.e>=CAP?"gana":"pierde");
+    const ev = evs.filter(e=>e.bot===b.nombre).pop();
+    const bur = el.querySelector(".burbuja");
+    bur.textContent = ev ? ev.corto : ""; bur.classList.toggle("ver", !!ev);
+  });
+  const vivos = BOTS.filter(b=>{const s=estados.get(b);return s&&!s.muerto;}).length;
+  document.getElementById("slider").value = k;
+  document.getElementById("cuenta").textContent = `Hora ${k+1} de ${HORAS.length} · ${vivos} bots vivos`;
+  if (bioAbierta) abrirBio(bioAbierta, true);
+}
+
+// ---- Línea de tiempo ----
+const slider = document.getElementById("slider"), btn = document.getElementById("play");
+slider.max = HORAS.length - 1;
+slider.oninput = ()=>{ k = Number(slider.value); pintar(); };
+let reloj = null;
+function parar(){ clearInterval(reloj); reloj=null; btn.textContent = "Reproducir la historia"; }
+btn.onclick = ()=>{
+  if (reloj){ parar(); return; }
+  if (k >= HORAS.length-1) k = 0;
+  btn.textContent = "Pausar";
+  reloj = setInterval(()=>{ if(k>=HORAS.length-1){parar();return;} k++; pintar(); }, Number(document.getElementById("vel").value));
+};
+document.getElementById("vel").onchange = ()=>{ if(reloj){ parar(); btn.click(); } };
+
+// ---- Biografía ----
+let bioAbierta = null;
+function abrirBio(b, refrescar){
+  bioAbierta = b;
+  BOTS.forEach(x=>x.el.classList.toggle("sel", x===b));
+  const t = HORAS[k], s = estadoEn(b,t) || {e:CAP,r:1};
+  const vida = b.curva.filter(x=>x[0]<=t).map(x=>x[1]);
+  const max = Math.max(CAP,...vida), min = Math.min(CAP,...vida);
+  const W=356,H=90, X=i=>i/(Math.max(vida.length-1,1))*W, Y=v=>H-6-(v-min)/((max-min)||1)*(H-12);
+  const linea = vida.length>1 ? `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Dinero de ${b.nombre} en el tiempo">
+     <line x1="0" x2="${W}" y1="${Y(CAP)}" y2="${Y(CAP)}" stroke="#b9c2cd" stroke-dasharray="4 4"/>
+     <path d="${vida.map((v,i)=>(i?"L":"M")+X(i).toFixed(1)+","+Y(v).toFixed(1)).join("")}" fill="none" stroke="${b.c}" stroke-width="2.5"/></svg>` : "";
+  const hechos = D.eventos.filter(e=>e.bot===b.nombre && e.t<=t).slice(-25).reverse();
+  const barrio = s.muerto ? BARRIOS[BARRIOS.length-1] : BARRIOS[s.barrio ?? 2];
+  document.getElementById("bio").innerHTML = `
+    <button class="cerrar" type="button" onclick="cerrarBio()">Cerrar</button>
+    <h2 style="color:${b.c}">${b.nombre}</h2>
+    <p class="lado">${b.tipo==="fijo"?"Control fijo: no aprende, sirve para comparar.":"Evolutivo, generación "+b.generacion+(b.padre?", hijo de "+b.padre+(b.madre?" y "+b.madre:""):", fundador")+(b.hijos?". Tiene "+b.hijos+(b.hijos>1?" hijos":" hijo"):"")+". Nació el "+fh(b.nacio)+"."}</p>
+    <div class="skill"><b>Su skill ${b.tipo==="fijo"?"":"actual"}:</b><br>${b.skill}</div>
+    <dl>
+      <dt>Vive en</dt><dd>${barrio.casa} ${barrio.lugar}</dd>
+      <dt>Dinero</dt><dd class="${s.e>=CAP?"gana":"pierde"}">${fmt$(s.e)} (${pct(s.e/CAP-1)})</dd>
+      <dt>Mejor momento</dt><dd>${fmt$(max)}</dd>
+      <dt>Peor momento</dt><dd>${fmt$(min)}</dd>
+      ${b.tipo==="fijo"?"":`<dt>Aprendizaje</dt><dd>${b.aprendizajes} mejoras en ${b.practicas} prácticas</dd>`}
+    </dl>
+    ${linea}
+    <h3>Su historia</h3>
+    <ol>${hechos.length? hechos.map(e=>`<li><time>${fh(e.t)}</time>${e.largo}</li>`).join("") : "<li>Todavía no le ha pasado nada.</li>"}</ol>`;
+  if(!refrescar){ document.getElementById("bio").classList.add("abierta"); document.querySelector("#bio .cerrar").focus(); }
+}
+function cerrarBio(){ bioAbierta=null; document.getElementById("bio").classList.remove("abierta"); BOTS.forEach(x=>x.el.classList.remove("sel")); }
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") cerrarBio(); });
+
+// ---- Arranque ----
+document.getElementById("vecinos").style.height = (BARRIOS.length*(ALTO-TRASLAPE)+TRASLAPE) + "px";
+document.getElementById("nota").textContent = (D.info.prueba ? "Prueba con datos de los últimos días. " : "Simulación en vivo hasta el 2 de enero. ") +
+  "Precios reales (Yahoo Finance para empresas y ETFs de EE.UU., Binance para cripto), dinero simulado. Línea punteada en la cara = control fijo que no aprende. La carita muestra cómo le fue en las últimas 24 horas. Haz clic en un bot para ver su biografía.";
+window.addEventListener("resize", pintar);
+if (!HORAS.length){ document.getElementById("lema").textContent = "La ciudad abre en cuanto se cierre la primera hora."; }
+else pintar();
+</script>
+</body>
+</html>

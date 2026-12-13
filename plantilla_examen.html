@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Examen de graduación</title>
+<style>
+.viz-root{color-scheme:light;--bg:#f6f6f4;--surface-1:#fff;--text-primary:#191919;--text-secondary:#666;--grid:#e6e6e6;--axis:#bdbdbd;
+ --brand:#FCD116;--brand-ink:#111;--good:#008a17;--bad:#d03b3b;--mono:#c9ccd1;
+ --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647;}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--bg:#111;--surface-1:#191919;--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#2b2b2b;--axis:#4a4a4a;--good:#0aac23;--bad:#eb6263;--mono:#4a4d52;
+ --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;}}
+*{box-sizing:border-box} body{margin:0;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+.viz-root{background:var(--bg);color:var(--text-primary);min-height:100vh}
+header{background:var(--brand-ink);color:#fff;padding:20px 28px;border-bottom:4px solid var(--brand)}
+header h1{margin:0;font-family:Oswald,"Arial Narrow",sans-serif;font-weight:600;font-size:26px}
+header p{margin:6px 0 0;color:#cfcfcf;font-size:13px;max-width:80ch;line-height:1.5}
+main{max-width:1200px;margin:0 auto;padding:20px 28px 40px}
+.card{background:var(--surface-1);border-radius:8px;padding:16px 18px;margin-bottom:18px}
+.card h2{margin:0 0 4px;font-size:16px} .sub{margin:0 0 12px;color:var(--text-secondary);font-size:12.5px;line-height:1.5;max-width:90ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--surface-1);border-radius:8px;padding:14px 16px}.kpi .l{font-size:12px;color:var(--text-secondary)}.kpi .v{font-size:22px;font-weight:600;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:right;font-weight:600;color:var(--text-secondary);font-size:11.5px;padding:6px 8px;border-bottom:1px solid var(--grid);vertical-align:bottom}
+td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--grid);font-variant-numeric:tabular-nums;vertical-align:top}
+th.t,td.t{text-align:left}
+td.bot{min-width:260px;max-width:360px}
+.desc{color:var(--text-secondary);font-size:11.5px;margin-top:3px;line-height:1.35}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:7px;vertical-align:middle}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.tag{display:inline-block;padding:3px 9px;border-radius:10px;font-size:11.5px;font-weight:600;white-space:nowrap;border:1px solid var(--axis)}
+.tag.Candidato{background:var(--good);color:#fff;border-color:var(--good)}
+.tag.Prometedor{border-color:var(--good);color:var(--good)}
+.meses{display:flex;gap:3px;justify-content:flex-end;align-items:center;height:34px}
+.meses span{display:block;width:12px;border-radius:2px}
+.barra{position:relative;height:8px;background:var(--grid);border-radius:4px;min-width:90px;margin-top:5px}
+.barra i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--text-primary)}
+.barra b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--bad)}
+#hist{position:relative} svg{display:block;width:100%;height:auto}
+#tip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--axis);border-radius:6px;padding:7px 10px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.15);display:none;max-width:260px}
+.scroll{overflow-x:auto}
+.nota{font-size:12.5px;color:var(--text-secondary);line-height:1.55;max-width:95ch}
+</style>
+</head>
+<body>
+<div class="viz-root">
+<header><h1>Examen de graduación</h1><p id="subt"></p></header>
+<main>
+ <div class="kpis" id="kpis"></div>
+ <div class="card"><h2>¿Habilidad o suerte?</h2>
+  <p class="sub">Las barras grises son los 200 monos: cuántos terminaron con cada rendimiento en los 4 meses del examen. Cada punto de color es uno de nuestros bots. Entre más a la derecha de la montaña gris, menos probable que sea suerte. La línea roja marca el 90% de los monos.</p>
+  <div id="hist"><svg id="svg"></svg><div id="tip"></div></div></div>
+ <div class="card"><h2>Boletas de calificaciones</h2>
+  <p class="sub"><b>Candidato</b>: le gana al 90% de los monos, al Holder, y su peor caída fue de 35% o menos. <b>Prometedor</b>: le gana al 75% de los monos. Las 4 barritas son cada mes del examen (verde gana, rojo pierde): un bot sólido gana en varios meses, no en uno solo.</p>
+  <div class="scroll"><table id="tabla"></table></div></div>
+ <p class="nota" id="nota"></p>
+</main>
+</div>
+<script>
+const D = __DATOS__;
+const fh = ms => new Date(ms).toLocaleDateString("es-MX",{timeZone:"America/Merida",day:"numeric",month:"short",year:"numeric"});
+const pct = (v,d=1) => v==null ? "—" : (v>=0?"+":"") + (v*100).toFixed(d) + "%";
+const cls = v => v==null ? "" : v>0 ? "pos" : v<0 ? "neg" : "";
+const COL = n => "var(--s"+(((n-1)%8)+1)+")";
+const SW = f => f.tipo==="fijo" ? `<span class="sw" style="background:repeating-linear-gradient(90deg,${COL(f.asiento)} 0 4px,transparent 4px 6px);outline:1px solid ${COL(f.asiento)}"></span>` : `<span class="sw" style="background:${COL(f.asiento)}"></span>`;
+document.getElementById("subt").textContent = `Cada bot opera con su skill actual del ${fh(D.examen_ini)} al ${fh(D.examen_fin)}: 4 meses que ningún bot vio mientras aprendía. Si solo gana en el periodo donde aprendió, se aprendió el examen de memoria y no sirve para dinero real.`;
+
+const cand = D.filas.filter(f=>f.veredicto==="Candidato").length, prom = D.filas.filter(f=>f.veredicto==="Prometedor").length;
+const mejor = D.filas[0];
+document.getElementById("kpis").innerHTML = [
+ ["Candidatos", cand+""], ["Prometedores", prom+""],
+ ["Mejor calificado", mejor ? `${mejor.nombre} (${Math.round(mejor.pct_ex*100)}%)` : "—"],
+ ["Holder en el examen", pct(D.holder_ret)], ["Mono típico (mediana)", pct(D.monos_p50)]
+].map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div></div>`).join("");
+
+// --- Tabla ---
+const mesesTxt = ["15 jul–13 ago","13 ago–13 sep","13 sep–13 oct","13 oct–13 nov"];
+const maxMes = Math.max(0.01,...D.filas.flatMap(f=>f.meses.map(Math.abs)));
+document.getElementById("tabla").innerHTML = `<tr><th class="t">Bot y su skill actual</th><th class="t">Veredicto</th><th>Examen<br>(4 meses)</th><th>Mes a mes</th><th>Peor caída</th><th class="t">Le gana a<br>los monos (examen)</th><th>En vivo</th><th class="t">Le gana a<br>los monos (en vivo)</th><th>Operaciones<br>en el examen</th></tr>` +
+ D.filas.map(f=>`<tr>
+  <td class="t bot">${SW(f)}<b>${f.nombre}</b> ${f.tipo==="fijo"?"<span class=desc>(control fijo)</span>":"<span class=desc>(G"+f.generacion+")</span>"}<div class="desc">${f.skill}</div></td>
+  <td class="t"><span class="tag ${f.veredicto}">${f.veredicto}</span></td>
+  <td class="${cls(f.ret)}">${pct(f.ret)}</td>
+  <td><svg width="64" height="40" viewBox="0 0 64 40" role="img" aria-label="Mes a mes: ${f.meses.map(pct).join(', ')}" style="display:inline-block;width:64px">
+    <line x1="0" x2="64" y1="20" y2="20" stroke="var(--axis)"/>
+    ${f.meses.map((m,j)=>{const h=Math.max(2,Math.abs(m)/maxMes*18);return `<rect x="${2+j*16}" y="${m>=0?20-h:20}" width="12" height="${h}" rx="2" fill="${m>=0?'var(--good)':'var(--bad)'}"><title>${mesesTxt[j]}: ${pct(m)}</title></rect>`;}).join("")}</svg></td>
+  <td>${pct(-f.caida)}</td>
+  <td class="t">${Math.round(f.pct_ex*100)}%<div class="barra"><i style="width:${f.pct_ex*100}%"></i><b style="left:90%"></b></div></td>
+  <td class="${cls(f.ret_vivo)}">${pct(f.ret_vivo,2)}</td>
+  <td class="t">${f.pct_vivo==null?"<span class=desc>muy pronto</span>":Math.round(f.pct_vivo*100)+"%"}</td>
+  <td>${f.ops}</td></tr>`).join("");
+
+// --- Histograma de monos + bots ---
+function dibujar(){
+ const svg=document.getElementById("svg"), W=1100, H=300, m={l:48,r:20,t:20,b:34};
+ svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+ const vals=[...D.monos_ex, ...D.filas.map(f=>f.ret)];
+ let lo=Math.min(...vals), hi=Math.max(...vals); const pad=(hi-lo)*0.05||0.01; lo-=pad; hi+=pad;
+ const N=30, ancho=(hi-lo)/N, cuentas=Array(N).fill(0);
+ D.monos_ex.forEach(v=>cuentas[Math.min(N-1,Math.floor((v-lo)/ancho))]++);
+ const cmax=Math.max(...cuentas);
+ const X=v=>m.l+(v-lo)/(hi-lo)*(W-m.l-m.r), base=H-m.b, alto=base-m.t-60, Y=c=>base-c/cmax*alto;
+ let g="";
+ for(let c=0;c<=cmax;c+=Math.max(1,Math.ceil(cmax/4))) g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(c)}" y2="${Y(c)}" stroke="var(--grid)"/><text x="${m.l-8}" y="${Y(c)+4}" text-anchor="end" font-size="11" fill="var(--text-secondary)">${c}</text>`;
+ cuentas.forEach((c,k)=>{ if(!c)return; const x=X(lo+k*ancho)+1, w=X(lo+(k+1)*ancho)-X(lo+k*ancho)-2;
+   g+=`<path d="M${x},${base} V${Y(c)+3} q0,-3 3,-3 h${w-6} q3,0 3,3 V${base} Z" fill="var(--mono)"><title>${c} monos entre ${pct(lo+k*ancho)} y ${pct(lo+(k+1)*ancho)}</title></path>`; });
+ // cero y percentil 90
+ if(lo<0&&hi>0) g+=`<line x1="${X(0)}" x2="${X(0)}" y1="${m.t}" y2="${base}" stroke="var(--axis)"/><text x="${X(0)+4}" y="${m.t+10}" font-size="11" fill="var(--text-secondary)">sin ganar ni perder</text>`;
+ g+=`<line x1="${X(D.monos_p90)}" x2="${X(D.monos_p90)}" y1="${m.t}" y2="${base}" stroke="var(--bad)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${X(D.monos_p90)+4}" y="${m.t+24}" font-size="11" fill="var(--text-secondary)">90% de los monos</text>`;
+ const paso=[0.02,0.05,0.1,0.2,0.5].find(s=>(hi-lo)/s<=10)||1;
+ for(let v=Math.ceil(lo/paso)*paso; v<=hi; v+=paso) g+=`<text x="${X(v)}" y="${H-10}" text-anchor="middle" font-size="11" fill="var(--text-secondary)">${(v*100).toFixed(0)}%</text>`;
+ g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${base}" y2="${base}" stroke="var(--axis)"/>`;
+ // bots: puntos apilados para que no se encimen
+ const filas=[...D.filas].sort((a,b)=>a.ret-b.ret), ocup=[];
+ filas.forEach(f=>{ const x=X(f.ret); let nivel=0; while(ocup.some(o=>o.n===nivel&&Math.abs(o.x-x)<14)) nivel++; ocup.push({x,n:nivel});
+   const y=m.t+48-nivel*13;
+   g+=`<circle cx="${x}" cy="${y}" r="5.5" fill="${COL(f.asiento)}" stroke="var(--surface-1)" stroke-width="2" data-n="${f.nombre}" style="cursor:default"/>`; });
+ svg.innerHTML=g;
+ const tip=document.getElementById("tip");
+ svg.querySelectorAll("circle").forEach(c=>{ const f=D.filas.find(x=>x.nombre===c.dataset.n);
+   c.onmouseenter=()=>{ tip.innerHTML=`<b>${f.nombre}</b><br>Examen: <span class="${cls(f.ret)}">${pct(f.ret)}</span><br>Le gana al ${Math.round(f.pct_ex*100)}% de los monos<br><span class="desc">${f.veredicto}</span>`; tip.style.display="block";
+     const r=svg.getBoundingClientRect(), px=+c.getAttribute("cx")/W*r.width; tip.style.left=(px>r.width*0.65?px-tip.offsetWidth-10:px+10)+"px"; tip.style.top="8px"; };
+   c.onmouseleave=()=>tip.style.display="none"; });
+}
+dibujar();
+document.getElementById("nota").innerHTML = `Calculado el ${new Date(D.generado).toLocaleString("es-MX",{timeZone:"America/Merida"})} (hora Mérida). Los monos son 200 skills armadas al azar con las mismas reglas, comisiones y activos que nuestros bots. En vivo llevamos ${D.horas_vivo} horas${D.horas_vivo<24?"; la comparación en vivo arranca al cumplir 24 horas":""}. Precios reales (Yahoo Finance para empresas y ETFs de EE.UU., Binance para cripto), dinero simulado. Un bot que hizo menos de 10 operaciones en el examen no aprueba (no hay suficiente evidencia). Ser "Candidato" no garantiza nada: solo significa que la skill no parece ser pura suerte en datos que no conocía.`;
+</script>
+</body>
+</html>

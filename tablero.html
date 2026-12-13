@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="900">
+<title>Arena de Bots</title>
+<style>
+.viz-root{color-scheme:light;--bg:#f6f6f4;--surface-1:#ffffff;--text-primary:#191919;--text-secondary:#666666;--grid:#e6e6e6;--axis:#bdbdbd;
+ --brand:#FCD116;--brand-ink:#111111;--good:#008a17;--bad:#d03b3b;
+ --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647;}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--bg:#111111;--surface-1:#191919;--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#2b2b2b;--axis:#4a4a4a;--good:#0aac23;--bad:#eb6263;
+ --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;}}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+.viz-root{background:var(--bg);color:var(--text-primary);min-height:100vh}
+header{background:var(--brand-ink);color:#fff;padding:20px 28px;border-bottom:4px solid var(--brand)}
+header h1{margin:0;font-family:Oswald,"Arial Narrow",sans-serif;font-weight:600;letter-spacing:.5px;font-size:26px}
+header h1 span{color:var(--brand)}
+header p{margin:6px 0 0;color:#cfcfcf;font-size:13px}
+main{max-width:1200px;margin:0 auto;padding:20px 28px 40px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--surface-1);border-radius:8px;padding:14px 16px}
+.kpi .l{font-size:12px;color:var(--text-secondary)} .kpi .v{font-size:22px;font-weight:600;margin-top:4px}
+.card{background:var(--surface-1);border-radius:8px;padding:16px 18px;margin-bottom:18px}
+.card h2{margin:0 0 4px;font-size:16px} .card .sub{margin:0 0 12px;color:var(--text-secondary);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:right;font-weight:600;color:var(--text-secondary);font-size:11px;text-transform:uppercase;letter-spacing:.3px;padding:6px 8px;border-bottom:1px solid var(--grid)}
+td{text-align:right;padding:8px;border-bottom:1px solid var(--grid);font-variant-numeric:tabular-nums}
+th:first-child,td:first-child,th.t,td.t{text-align:left}
+#tabla td:first-child{min-width:300px;max-width:380px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:7px;vertical-align:middle}
+.desc{color:var(--text-secondary);font-size:11px;margin-top:2px}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;border:1px solid var(--axis)}
+.tag.dead{background:var(--text-primary);color:var(--surface-1);border-color:var(--text-primary)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;margin-bottom:8px}
+.legend label{cursor:pointer;user-select:none}
+#chart{position:relative} svg{display:block;width:100%;height:auto}
+#tip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--axis);border-radius:6px;padding:8px 10px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.15);display:none;min-width:170px}
+#tip .r{display:flex;justify-content:space-between;gap:12px}
+.nota{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="viz-root">
+<header><h1>ARENA DE <span>BOTS</span></h1><p id="subt"></p></header>
+<main>
+ <div class="kpis" id="kpis"></div>
+ <div class="card"><h2>¿Quién va ganando?</h2><p class="sub">Ordenados por rendimiento. "vs Holder" = cuánto le gana (o pierde) a simplemente comprar y aguantar.</p>
+  <div class="scroll"><table id="tabla"></table></div></div>
+ <div class="card"><h2>Rendimiento acumulado por hora</h2><p class="sub">% de ganancia o pérdida sobre los $10,000 iniciales. Si un bot llega a −80% muere. Pasa el mouse para ver cada hora.</p>
+  <div class="legend" id="legend"></div><div id="chart"><svg id="svg"></svg><div id="tip"></div></div></div>
+ <div class="card"><h2>Bitácora de evolución</h2><p class="sub">Lo que aprendieron, quién murió y quién nació. Cada día a las 18:00 (Mérida) los bots evolutivos practican variaciones de su skill.</p>
+  <div class="scroll"><table id="bitacora"></table></div></div>
+ <div class="card"><h2>Últimas operaciones</h2><p class="sub">Las 40 más recientes de todos los bots (dinero simulado).</p>
+  <div class="scroll"><table id="ops"></table></div></div>
+ <p class="nota">Precios reales (Yahoo Finance para empresas y ETFs de EE.UU., Binance para cripto) · velas de 1 hora; la bolsa solo opera en su horario, la cripto 24/7 · dinero 100% simulado · comisión 0.10% + deslizamiento 0.05% por operación · compras y apuestas a la baja sin apalancamiento (las apuestas a la baja pagan 3% anual en bolsa y 0.01% cada 8 h en cripto).
+ Con pocas semanas de datos las métricas son orientativas: un bot puede ganar por suerte. Antes de usar dinero real, fíjate en que le gane al Holder <b>y</b> al Azar con una caída máxima que tú aguantes.</p>
+</main>
+</div>
+<script>
+const D = {"info": {"titulo": "Arena en vivo", "inicio": 1797127200000, "fin": 1798955940000, "ultima": 1797130800000, "precios": {"SPY": 705.3699951171875, "QQQ": 640.4099731445312, "IWM": 263.20001220703125, "DIA": 490.1400146484375, "EWW": 70.2300033569336, "GLD": 340.739990234375, "TLT": 81.7699966430664, "XLE": 58.81999969482422, "XLF": 54.29499816894531, "XLK": 156.0500030517578, "XLV": 179.47999572753906, "IBIT": 26.290000915527344, "AAPL": 338.45001220703125, "MSFT": 439.75, "NVDA": 127.41999816894531, "AMZN": 252.22000122070312, "GOOGL": 268.7799987792969, "META": 687.5, "TSLA": 349.1700134277344, "JPM": 302.9100036621094, "XOM": 152.52000427246094, "WMT": 124.12999725341797, "AMD": 419.8999938964844, "NFLX": 61.880001068115234, "BTCUSDT": 47964.49, "ETHUSDT": 1471.09, "SOLUSDT": 57.56, "XRPUSDT": 0.7823, "BNBUSDT": 453.4, "DOGEUSDT": 0.04798}, "capital": 10000.0, "muerte": 0.2, "prueba": false}, "filas": [{"dinero": 9996.2, "rend": -0.00037999999999993594, "caida": 0.00037999999999993594, "sharpe": null, "ops": 6, "aciertos": null, "factor": null, "comisiones": 1.9999999999999998, "nivel": "Clase media", "muerto": false, "horas": 2, "nombre": "Holder", "tipo": "fijo", "generacion": 1, "padre": null, "madre": null, "hijos": 0, "asiento": 1, "skill": "Compra un poco de cada uno de los 30 activos en cuanto abre su mercado y aguanta (la vara de medir)", "aprendizajes": 0, "practicas": 0, "familia": "Holder", "vsref": 0.0}, {"dinero": 9996.78, "rend": -0.00032199999999993345, "caida": 0.00032199999999993345, "sharpe": null, "ops": 4, "aciertos": null, "factor": null, "comisiones": 1.3333333333333333, "nivel": "Clase media", "muerto": false, "horas": 2, "nombre": "Azar", "tipo": "fijo", "generacion": 1, "padre": null, "madre": null, "hijos": 0, "asiento": 2, "skill": "Lanza una moneda cada 6 horas por cada activo (¿alguien le gana a la suerte?)", "aprendizajes": 0, "practicas": 0, "familia": "Azar", "vsref": 5.8000000000002494e-05}, {"dinero": 9977.8, "rend": -0.0022200000000001108, "caida": 0.0022200000000001108, "sharpe": null, "ops": 3, "aciertos": null, "factor": null, "comisiones": 10.0, "nivel": "Clase media", "muerto": false, "horas": 2, "nombre": "Rotador", "tipo": "fijo", "generacion": 1, "padre": null, "madre": null, "hijos": 0, "asiento": 3, "skill": "Cada día se queda con los 3 activos que más subieron en 7 días", "aprendizajes": 0, "practicas": 0, "familia": "Rotador", "vsref": -0.0018400000000001748}, {"dinero": 10000.0, "rend": 0.0, "caida": 0.0, "sharpe": null, "ops": 0, "aciertos": null, "factor": null, "comisiones": 0.0, "nivel": "Clase media", "muerto": false, "horas": 2, "nombre": "Régimen", "tipo": "fijo", "generacion": 1, "padre": null, "madre": null, "hijos": 0, "asiento": 4, "skill": "Solo invierte si el 'clima' del mercado es sano: tendencia del SPY + amplitud [skill crypto-regime adaptada]", "aprendizajes": 0, "practicas": 0, "familia": "Régimen", "vsref": 0.00037999999999993594}, {"dinero": 9999.37, "rend": -6.299999999992423e-05, "caida": 6.700000000003925e-05, "sharpe": null, "ops": 3, "aciertos": null, "factor": null, "comisiones": 0.44564222536532117, "nivel": "Clase media", "muerto": false, "horas": 2, "nombre": "Equilibrista", "tipo": "fijo", "generacion": 1, "padre": null, "madre": null, "hijos": 0, "asiento": 5, "skill": "Reparte según la volatilidad de cada activo, una vez al día [skill volatility-target]", "aprendizajes": 0, "practicas": 0, "familia": "Equilibrista", "vsref": 0.0003170000000000117}, {"dinero": 9988.6, "rend": -0.0011399999999999189, "caida": 0.0011399999999999189, "sharpe": null, "ops": 6, "aciertos": null, "factor": null, "comisiones": 6.0, "nivel": "Clase media", "muerto": false, "horas": 2, "nombre": "Cruce", "tipo": "evolutivo", "generacion": 1, "padre": null, "madre": null, "hijos": 0, "asiento": 1, "skill": "Cruce de promedios 20h/50h · solo compra · 10% por posición · 30 activos (24 de bolsa, 6 cripto)", "aprendizajes": 0, "practicas": 0, "familia": "Cruce", "vsref": -0.0007599999999999829}, {"dinero": 10000.0, "rend": 0.0, "caida": 0.0, "sharpe": null, "ops": 0, "aciertos": null, "factor": null, "comisiones": 0.0, "nivel": "Clase media", "muerto": false, "horas": 2, "nombre": "Rebote", "tipo": "evolutivo", "generacion": 1, "padre": null, "madre": null, "hijos": 0, "asiento": 2, "skill": "RSI 14h (niveles 30/55) · solo compra · 10% por posición · 30 activos (24 de bolsa, 6 cripto)", "aprendizajes": 0, "practicas": 0, "familia": "Rebote", "vsref": 0.00037999999999993594}, {"dinero": 10000.0, "rend": 0.0, "caida": 0.0, "sharpe": null, "ops": 0, "aciertos": null, "factor": null, "comisiones": 0.0, "nivel": "Clase media", "muerto": false, "horas": 2, "nombre": "Bandas", "tipo": "evolutivo", "generacion": 1, "padre": null, "madre": null, "hijos": 0, "asiento": 3, "skill": "Bollinger 20h x2.0: busca extremos y sale al centro · solo compra · 10% por posición · 30 activos (24 de bolsa, 6 cripto)", "aprendizajes": 0, "practicas": 0, "familia": "Bandas", "vsref": 0.00037999999999993594}, {"dinero": 10000.0, "rend": 0.0, "caida": 0.0, "sharpe": null, "ops": 0, "aciertos": null, "factor": null, "comisiones": 0.0, "nivel": "Clase media", "muerto": false, "horas": 2, "nombre": "Tortuga", "tipo": "evolutivo", "generacion": 1, "padre": null, "madre": null, "hijos": 0, "asiento": 4, "skill": "Rompimientos de 55h, sale con 20h · solo compra · 10% por posición · 30 activos (24 de bolsa, 6 cripto)", "aprendizajes": 0, "practicas": 0, "familia": "Tortuga", "vsref": 0.00037999999999993594}, {"dinero": 9992.81, "rend": -0.0007190000000000252, "caida": 0.0007190000000000252, "sharpe": null, "ops": 3, "aciertos": null, "factor": null, "comisiones": 2.9991605319767887, "nivel": "Clase media", "muerto": false, "horas": 2, "nombre": "MACD", "tipo": "evolutivo", "generacion": 1, "padre": null, "madre": null, "hijos": 0, "asiento": 5, "skill": "MACD 12/26/9 · solo compra · 10% por posición · 30 activos (24 de bolsa, 6 cripto)", "aprendizajes": 0, "practicas": 0, "familia": "MACD", "vsref": -0.00033900000000008923}, {"dinero": 10000.0, "rend": 0.0, "caida": 0.0, "sharpe": null, "ops": 0, "aciertos": null, "factor": null, "comisiones": 0.0, "nivel": "Clase media", "muerto": false, "horas": 2, "nombre": "Cohete", "tipo": "evolutivo", "generacion": 1, "padre": null, "madre": null, "hijos": 0, "asiento": 6, "skill": "Impulso: movimientos de 3.0% en 24h · solo compra · 10% por posición · 30 activos (24 de bolsa, 6 cripto)", "aprendizajes": 0, "practicas": 0, "familia": "Cohete", "vsref": 0.00037999999999993594}, {"dinero": 9994.01, "rend": -0.0005990000000000162, "caida": 0.0010499999999999954, "sharpe": null, "ops": 5, "aciertos": null, "factor": null, "comisiones": 7.052478643283563, "nivel": "Clase media", "muerto": false, "horas": 2, "nombre": "Novato A", "tipo": "evolutivo", "generacion": 1, "padre": null, "madre": null, "hijos": 0, "asiento": 7, "skill": "Cruce de promedios 24h/134h · compra o apuesta a la baja · 14% por posición · 21 activos (16 de bolsa, 5 cripto)", "aprendizajes": 0, "practicas": 0, "familia": "Novato A", "vsref": -0.00021900000000008024}, {"dinero": 9992.64, "rend": -0.0007360000000000699, "caida": 0.0007360000000000699, "sharpe": null, "ops": 4, "aciertos": 0.0, "factor": 0.0, "comisiones": 4.028359602802548, "nivel": "Clase media", "muerto": false, "horas": 2, "nombre": "Novato B", "tipo": "evolutivo", "generacion": 1, "padre": null, "madre": null, "hijos": 0, "asiento": 8, "skill": "MACD 7/39/4 · solo apuesta a la baja · 10% por posición · 18 activos (14 de bolsa, 4 cripto)", "aprendizajes": 0, "practicas": 0, "familia": "Novato B", "vsref": -0.000356000000000134}, {"dinero": 10000.0, "rend": 0.0, "caida": 0.0, "sharpe": null, "ops": 0, "aciertos": null, "factor": null, "comisiones": 0.0, "nivel": "Clase media", "muerto": false, "horas": 2, "nombre": "Novato C", "tipo": "evolutivo", "generacion": 1, "padre": null, "madre": null, "hijos": 0, "asiento": 9, "skill": "Rompimientos de 156h, sale con 74h · compra o apuesta a la baja · stop 15.1% · 10% por posición · 17 activos (14 de bolsa, 3 cripto)", "aprendizajes": 0, "practicas": 0, "familia": "Novato C", "vsref": 0.00037999999999993594}, {"dinero": 10000.0, "rend": 0.0, "caida": 0.0, "sharpe": null, "ops": 0, "aciertos": null, "factor": null, "comisiones": 0.0, "nivel": "Clase media", "muerto": false, "horas": 2, "nombre": "Novato D", "tipo": "evolutivo", "generacion": 1, "padre": null, "madre": null, "hijos": 0, "asiento": 10, "skill": "Bollinger 43h x3.0: busca extremos y sale al centro · compra o apuesta a la baja · a favor de la tendencia del activo (prom. 24 velas) · se frena tras 2 pérdidas · 10% por posición · 24 activos (20 de bolsa, 4 cripto)", "aprendizajes": 0, "practicas": 0, "familia": "Novato D", "vsref": 0.00037999999999993594}, {"dinero": 10000.0, "rend": 0.0, "caida": 0.0, "sharpe": null, "ops": 0, "aciertos": null, "factor": null, "comisiones": 0.0, "nivel": "Clase media", "muerto": false, "horas": 2, "nombre": "Novato E", "tipo": "evolutivo", "generacion": 1, "padre": null, "madre": null, "hijos": 0, "asiento": 11, "skill": "Impulso: movimientos de 3.0% en 79h · solo compra · 14% por posición · 15 activos (12 de bolsa, 3 cripto)", "aprendizajes": 0, "practicas": 0, "familia": "Novato E", "vsref": 0.00037999999999993594}, {"dinero": 10000.0, "rend": 0.0, "caida": 0.0, "sharpe": null, "ops": 0, "aciertos": null, "factor": null, "comisiones": 0.0, "nivel": "Clase media", "muerto": false, "horas": 2, "nombre": "Novato F", "tipo": "evolutivo", "generacion": 1, "padre": null, "madre": null, "hijos": 0, "asiento": 12, "skill": "Impulso: movimientos de 2.9% en 85h · solo compra · toma ganancia 24.2% · 10% por posición · 13 activos (9 de bolsa, 4 cripto)", "aprendizajes": 0, "practicas": 0, "familia": "Novato F", "vsref": 0.00037999999999993594}], "series": {"Holder": [[1797127200000, 9997.0], [1797130800000, 9996.2]], "Azar": [[1797127200000, 9998.0], [1797130800000, 9996.78]], "Rotador": [[1797127200000, 9985.01], [1797130800000, 9977.8]], "Régimen": [[1797127200000, 10000.0], [1797130800000, 10000.0]], "Equilibrista": [[1797127200000, 9999.33], [1797130800000, 9999.37]], "Cruce": [[1797127200000, 9991.0], [1797130800000, 9988.6]], "Rebote": [[1797127200000, 10000.0], [1797130800000, 10000.0]], "Bandas": [[1797127200000, 10000.0], [1797130800000, 10000.0]], "Tortuga": [[1797127200000, 10000.0], [1797130800000, 10000.0]], "MACD": [[1797127200000, 9998.5], [1797130800000, 9992.81]], "Cohete": [[1797127200000, 10000.0], [1797130800000, 10000.0]], "Novato A": [[1797127200000, 9989.5], [1797130800000, 9994.01]], "Novato B": [[1797127200000, 9997.0], [1797130800000, 9992.64]], "Novato C": [[1797127200000, 10000.0], [1797130800000, 10000.0]], "Novato D": [[1797127200000, 10000.0], [1797130800000, 10000.0]], "Novato E": [[1797127200000, 10000.0], [1797130800000, 10000.0]], "Novato F": [[1797127200000, 10000.0], [1797130800000, 10000.0]]}, "ops": [{"t": 1797130800000, "lado": "COMPRA", "moneda": "ETHUSDT", "precio": 1471.825545, "monto": 999.5802659883943, "bot": "MACD"}, {"t": 1797130800000, "lado": "COMPRA", "moneda": "BNBUSDT", "precio": 453.62669999999997, "monto": 999.5802659883943, "bot": "MACD"}, {"t": 1797130800000, "lado": "CIERRA CORTO", "moneda": "BTCUSDT", "precio": 47988.472245, "monto": 1001.3052894228143, "resultado": -3.30659471223714, "motivo": "señal", "bot": "Novato B"}, {"t": 1797130800000, "lado": "CIERRA CORTO", "moneda": "XRPUSDT", "precio": 0.78269115, "monto": 1002.0251968594662, "resultado": -4.027222056325644, "motivo": "señal", "bot": "Novato B"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "BTCUSDT", "precio": 47973.864944999994, "monto": 333.3333333333333, "bot": "Holder"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "ETHUSDT", "precio": 1471.485375, "monto": 333.3333333333333, "bot": "Holder"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "SOLUSDT", "precio": 57.64881, "monto": 333.3333333333333, "bot": "Holder"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "XRPUSDT", "precio": 0.78189075, "monto": 333.3333333333333, "bot": "Holder"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "BNBUSDT", "precio": 453.72675, "monto": 333.3333333333333, "bot": "Holder"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "DOGEUSDT", "precio": 0.048134054999999995, "monto": 333.3333333333333, "bot": "Holder"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "BTCUSDT", "precio": 47973.864944999994, "monto": 333.3333333333333, "bot": "Azar"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "SOLUSDT", "precio": 57.64881, "monto": 333.3333333333333, "bot": "Azar"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "BNBUSDT", "precio": 453.72675, "monto": 333.3333333333333, "bot": "Azar"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "DOGEUSDT", "precio": 0.048134054999999995, "monto": 333.3333333333333, "bot": "Azar"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "BTCUSDT", "precio": 47973.864944999994, "monto": 3333.3333333333335, "bot": "Rotador"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "ETHUSDT", "precio": 1471.485375, "monto": 3333.3333333333335, "bot": "Rotador"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "DOGEUSDT", "precio": 0.048134054999999995, "monto": 3333.3333333333326, "bot": "Rotador"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "BTCUSDT", "precio": 47973.864944999994, "monto": 135.21669525265096, "bot": "Equilibrista"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "ETHUSDT", "precio": 1471.485375, "monto": 144.82237969605805, "bot": "Equilibrista"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "BNBUSDT", "precio": 453.72675, "monto": 165.60315041661212, "bot": "Equilibrista"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "BTCUSDT", "precio": 47973.864944999994, "monto": 1000.0, "bot": "Cruce"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "ETHUSDT", "precio": 1471.485375, "monto": 1000.0, "bot": "Cruce"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "SOLUSDT", "precio": 57.64881, "monto": 1000.0, "bot": "Cruce"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "XRPUSDT", "precio": 0.78189075, "monto": 1000.0, "bot": "Cruce"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "BNBUSDT", "precio": 453.72675, "monto": 1000.0, "bot": "Cruce"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "DOGEUSDT", "precio": 0.048134054999999995, "monto": 1000.0, "bot": "Cruce"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "DOGEUSDT", "precio": 0.048134054999999995, "monto": 1000.0, "bot": "MACD"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "BTCUSDT", "precio": 47973.864944999994, "monto": 1400.0000000000002, "bot": "Novato A"}, {"t": 1797127200000, "lado": "COMPRA", "moneda": "ETHUSDT", "precio": 1471.485375, "monto": 1400.0000000000002, "bot": "Novato A"}, {"t": 1797127200000, "lado": "CORTO", "moneda": "SOLUSDT", "precio": 57.59119, "monto": 1400.0000000000002, "bot": "Novato A"}, {"t": 1797127200000, "lado": "CORTO", "moneda": "XRPUSDT", "precio": 0.78110925, "monto": 1400.0000000000002, "bot": "Novato A"}, {"t": 1797127200000, "lado": "CORTO", "moneda": "DOGEUSDT", "precio": 0.048085945000000005, "monto": 1400.0000000000002, "bot": "Novato A"}, {"t": 1797127200000, "lado": "CORTO", "moneda": "BTCUSDT", "precio": 47925.915055000005, "monto": 1000.0, "bot": "Novato B"}, {"t": 1797127200000, "lado": "CORTO", "moneda": "XRPUSDT", "precio": 0.78110925, "monto": 1000.0, "bot": "Novato B"}], "bitacora": []};
+// Color = el "asiento" del bot (un hijo hereda el color del asiento que ocupa).
+// Evolutivos: línea continua. Fijos (controles): línea punteada.
+const COL = {}, DASH = new Set(), MUERTO = new Set();
+D.filas.forEach(f=>{COL[f.nombre]="var(--s"+(((f.asiento-1)%8)+1)+")"; if(f.tipo==="fijo")DASH.add(f.nombre); if(f.muerto)MUERTO.add(f.nombre);});
+const SW = n => DASH.has(n) ? `<span class="sw" style="background:repeating-linear-gradient(90deg,${COL[n]} 0 4px,transparent 4px 6px);outline:1px solid ${COL[n]}"></span>` : `<span class="sw" style="background:${COL[n]}"></span>`;
+const fmt$ = v => "$" + v.toLocaleString("es-MX",{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct = (v,d=2) => v==null ? "—" : (v>=0?"+":"") + (v*100).toFixed(d) + "%";
+const cls = v => v==null ? "" : v>0 ? "pos" : v<0 ? "neg" : "";
+const fh = ms => new Date(ms).toLocaleString("es-MX",{timeZone:"America/Merida",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+const I = D.info;
+document.getElementById("subt").textContent = I.titulo + " · del " + fh(I.inicio) + " al " + fh(I.fin) + " (hora Mérida) · última vela: " + fh(I.ultima);
+
+// KPIs
+const vivos = D.filas.filter(f=>!f.muerto).length;
+const mejor = [...D.filas].sort((a,b)=>b.rend-a.rend)[0];
+const restan = Math.max(0, Math.ceil((I.fin - Date.now())/86400000));
+const P = I.precios||{};
+const kp = [["Bots vivos", vivos+" de "+D.filas.length],["Va ganando", mejor.nombre+" "+pct(mejor.rend)],
+ [I.prueba?"Periodo de prueba":"Días que faltan", I.prueba?Math.round((I.fin-I.inicio)/86400000)+" días":restan+" días"],
+ ["S&P 500 (SPY)", P.SPY?fmt$(P.SPY):"—"],["Skills mejoradas", D.bitacora.filter(b=>b.evento==="aprendió").length+""],["Nacimientos", D.bitacora.filter(b=>b.evento==="nació").length+""]];
+document.getElementById("kpis").innerHTML = kp.map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div></div>`).join("");
+
+// Tabla
+const filas = [...D.filas].sort((a,b)=>(a.muerto-b.muerto)||(b.rend-a.rend));
+document.getElementById("tabla").innerHTML = `<tr><th>Bot y su skill actual</th><th class="t">Tipo</th><th class="t">Nivel de vida</th><th>Dinero</th><th>Rendimiento</th><th>vs Holder</th><th>Caída máx.</th><th>Sharpe</th><th>Operaciones</th><th>% aciertos</th><th>Factor de ganancia</th><th>Comisiones y financiamiento</th></tr>` +
+ filas.map(f=>`<tr><td>${SW(f.nombre)}<b>${f.nombre}</b><div class="desc">${f.skill}</div></td><td class="t">${f.tipo==="fijo"?"Control fijo":"Evolutivo · G"+f.generacion+"<div class=desc>aprendió "+f.aprendizajes+" de "+f.practicas+" prácticas"+(f.padre?" · hijo de "+f.padre+(f.madre?" y "+f.madre:""):"")+(f.hijos?" · "+f.hijos+(f.hijos>1?" hijos":" hijo"):"")+"</div>"}</td>
+ <td class="t"><span class="tag ${f.muerto?'dead':''}">${f.muerto?'☠ ':''}${f.nivel}</span></td>
+ <td>${fmt$(f.dinero)}</td><td class="${cls(f.rend)}">${pct(f.rend)}</td><td class="${cls(f.vsref)}">${f.nombre==="Holder"?"—":pct(f.vsref)}</td>
+ <td>${pct(-f.caida)}</td><td>${f.sharpe==null?"—":f.sharpe.toFixed(2)}</td><td>${f.ops}</td>
+ <td>${f.aciertos==null?"—":(f.aciertos*100).toFixed(0)+"%"}</td><td>${f.factor==null?"—":f.factor.toFixed(2)}</td><td>${fmt$(f.comisiones)}</td></tr>`).join("");
+
+// Operaciones
+document.getElementById("ops").innerHTML = `<tr><th class="t">Hora (Mérida)</th><th class="t">Bot</th><th class="t">Operación</th><th class="t">Activo</th><th>Precio</th><th>Monto</th><th>Resultado</th></tr>` +
+ (D.ops.length? D.ops.map(o=>`<tr><td class="t">${fh(o.t)}</td><td class="t">${SW(o.bot)}${o.bot}</td><td class="t">${o.lado}${o.motivo?" ("+o.motivo+")":""}</td><td class="t">${o.moneda.replace("USDT","")}</td>
+ <td>${fmt$(o.precio)}</td><td>${fmt$(o.monto)}</td><td class="${cls(o.resultado)}">${o.resultado==null?"":fmt$(o.resultado)}</td></tr>`).join("")
+ : `<tr><td class="t" colspan="7">Todavía no hay operaciones.</td></tr>`);
+
+// Bitácora
+const ICON={"aprendió":"🧠","murió":"☠","nació":"🐣"};
+document.getElementById("bitacora").innerHTML = `<tr><th class="t">Hora (Mérida)</th><th class="t">Evento</th><th class="t">Bot</th><th class="t">Detalle</th></tr>` +
+ (D.bitacora.length? D.bitacora.map(b=>`<tr><td class="t" style="white-space:nowrap">${fh(b.t)}</td><td class="t" style="white-space:nowrap">${ICON[b.evento]||""} ${b.evento}</td><td class="t" style="white-space:nowrap">${COL[b.bot]?SW(b.bot):""}${b.bot}</td><td class="t desc" style="font-size:12px">${b.texto}</td></tr>`).join("")
+ : `<tr><td class="t" colspan="4">Todavía no hay eventos. La primera práctica es al llegar las 18:00 (Mérida).</td></tr>`);
+
+// Gráfica
+const oculto = new Set();
+const leg = document.getElementById("legend");
+leg.innerHTML = Object.keys(D.series).map(n=>`<label><input type="checkbox" data-n="${n}" checked> ${SW(n)}${n}</label>`).join("");
+leg.querySelectorAll("input").forEach(c=>c.onchange=()=>{c.checked?oculto.delete(c.dataset.n):oculto.add(c.dataset.n);dibujar();});
+function dibujar(){
+ const svg=document.getElementById("svg"), W=1100, H=380, m={l:56,r:72,t:12,b:30};
+ svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+ const nombres=Object.keys(D.series).filter(n=>!oculto.has(n));
+ const pts={}; let tmin=Infinity,tmax=-Infinity,ymin=-0.02,ymax=0.02;
+ nombres.forEach(n=>{pts[n]=D.series[n].map(([t,e])=>[t,e/I.capital-1]);pts[n].forEach(([t,y])=>{tmin=Math.min(tmin,t);tmax=Math.max(tmax,t);ymin=Math.min(ymin,y);ymax=Math.max(ymax,y);});});
+ if(!isFinite(tmin)){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--text-secondary)">Sin datos todavía</text>`;return;}
+ if(tmax===tmin)tmax=tmin+3600000;
+ ymin=Math.min(ymin,-(1-I.muerte)-0.01)<ymin-0.06?ymin:Math.min(ymin,-(1-I.muerte)-0.01);
+ const pad=(ymax-ymin)*0.06; ymin-=pad; ymax+=pad;
+ const X=t=>m.l+(t-tmin)/(tmax-tmin)*(W-m.l-m.r), Y=y=>m.t+(ymax-y)/(ymax-ymin)*(H-m.t-m.b);
+ let g="";
+ const paso=[0.01,0.02,0.05,0.1,0.2].find(s=>(ymax-ymin)/s<=8)||0.5;
+ for(let v=Math.ceil(ymin/paso)*paso; v<=ymax; v+=paso){g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)" stroke-width="${Math.abs(v)<1e-9?1.5:1}" ${Math.abs(v)<1e-9?'stroke="var(--axis)"':''}/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--text-secondary)">${(v*100).toFixed(0)}%</text>`;}
+ const dm=-(1-I.muerte); if(dm>ymin) g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(dm)}" y2="${Y(dm)}" stroke="var(--bad)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${W-m.r+6}" y="${Y(dm)+4}" font-size="11" fill="var(--text-secondary)">muerte</text>`;
+ const dias=(tmax-tmin)/86400000, pd=dias>10?3:dias>4?1:0.5;
+ for(let t=tmin;t<=tmax;t+=pd*86400000){g+=`<text x="${X(t)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--text-secondary)">${new Date(t).toLocaleDateString("es-MX",{timeZone:"America/Merida",day:"2-digit",month:"short"})}</text>`;}
+ nombres.forEach(n=>{const p=pts[n]; if(!p.length)return; g+=`<path d="${p.map(([t,y],i)=>(i?"L":"M")+X(t).toFixed(1)+","+Y(y).toFixed(1)).join("")}" fill="none" stroke="${COL[n]}" stroke-width="2" stroke-linejoin="round" ${DASH.has(n)?'stroke-dasharray="6 4"':''} ${MUERTO.has(n)?'opacity="0.35"':''}/>`;});
+ // etiquetas al final (separadas para que no se encimen)
+ const fin=nombres.filter(n=>pts[n].length).map(n=>({n,y:Y(pts[n][pts[n].length-1][1])})).sort((a,b)=>a.y-b.y);
+ for(let i=1;i<fin.length;i++) if(fin[i].y-fin[i-1].y<13) fin[i].y=fin[i-1].y+13;
+ fin.forEach(f=>g+=`<text x="${W-m.r+6}" y="${f.y+4}" font-size="11" fill="var(--text-primary)">${f.n}</text>`);
+ g+=`<line id="cross" x1="0" x2="0" y1="${m.t}" y2="${H-m.b}" stroke="var(--axis)" visibility="hidden"/><rect id="hit" x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="transparent"/>`;
+ svg.innerHTML=g;
+ const tip=document.getElementById("tip"), cross=svg.querySelector("#cross"), hit=svg.querySelector("#hit");
+ const ref=pts[nombres[0]]||[];
+ hit.onmousemove=e=>{const r=svg.getBoundingClientRect(), x=(e.clientX-r.left)*W/r.width;
+  const t=tmin+(x-m.l)/(W-m.l-m.r)*(tmax-tmin); let k=0,best=Infinity; ref.forEach(([tt],i)=>{const d=Math.abs(tt-t); if(d<best){best=d;k=i;}});
+  const tt=ref[k][0]; cross.setAttribute("x1",X(tt)); cross.setAttribute("x2",X(tt)); cross.setAttribute("visibility","visible");
+  const vals=nombres.map(n=>{const p=pts[n].find(q=>q[0]===tt);return [n,p?p[1]:null];}).sort((a,b)=>(b[1]??-9)-(a[1]??-9));
+  tip.innerHTML=`<div style="font-weight:600;margin-bottom:4px">${fh(tt)}</div>`+vals.map(([n,v])=>`<div class="r"><span>${SW(n)}${n}</span><span class="${cls(v)}">${pct(v)}</span></div>`).join("");
+  tip.style.display="block"; const px=(X(tt)/W)*r.width; tip.style.left=(px>r.width*0.6?px-tip.offsetWidth-14:px+14)+"px"; tip.style.top="10px";};
+ hit.onmouseleave=()=>{tip.style.display="none";cross.setAttribute("visibility","hidden");};
+}
+dibujar();
+</script>
+</body>
+</html>
