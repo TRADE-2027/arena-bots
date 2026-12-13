@@ -25,10 +25,12 @@ jobs:
           python-version: "3.12"
       - name: Avanzar la arena
         run: python arena.py
+      - name: Laboratorio 2 (una vez al día)
+        run: python laboratorio2.py --si-toca
       - name: Guardar resultados
         run: |
           git config user.name "arena-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add arena_estado.json vida.html tablero.html examen.html examen_monos.json examen_datos.json
+          git add arena_estado.json vida.html tablero.html examen.html examen_monos.json examen_datos.json laboratorio2.html lab2_meta.json
           git diff --cached --quiet || git commit -m "Arena: actualizaciÃ³n $(date -u +'%Y-%m-%d %H:%M') UTC"
           git push

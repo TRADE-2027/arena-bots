@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio 2 · ¿0.1% diario con reglas sencillas?</title>
+<style>
+  :root{ --papel:#f5f6f8; --hoja:#fff; --tinta:#18202b; --suave:#5b6573; --linea:#dde1e6;
+         --estr:#2f5da8; --spy:#8a919c; --pierde:#b8432f; --gana:#2e7d4f; --meta:#9a6a00; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--papel);color:var(--tinta);font:16px/1.55 "Helvetica Neue",Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
+  main{max-width:1000px;margin:0 auto;padding:40px 22px 80px}
+  h1{font-size:44px;line-height:1.08;margin:0 0 14px;letter-spacing:-.02em;max-width:20ch}
+  h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em}
+  p{max-width:72ch} .sub{color:var(--suave)}
+  .volver{font-size:14px;color:var(--suave);text-decoration:none}
+  .veredicto{margin:26px 0 0;padding:26px 28px;background:var(--hoja);border-left:6px solid var(--meta);border-radius:4px}
+  .veredicto strong{font-size:22px;display:block;margin-bottom:6px}
+  .cifras{display:flex;flex-wrap:wrap;gap:28px;margin-top:18px}
+  .cifras div{min-width:150px} .cifras b{display:block;font-size:30px;letter-spacing:-.02em} .cifras span{font-size:14px;color:var(--suave)}
+  ul.res li{margin:6px 0;max-width:74ch}
+  .caja{background:var(--hoja);border:1px solid var(--linea);border-radius:6px;padding:18px 20px;margin:14px 0;overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{padding:8px 9px;border-bottom:1px solid var(--linea);text-align:left;vertical-align:top}
+  th{font-weight:600;color:var(--suave);font-size:13px} td.n,th.n{text-align:right;white-space:nowrap}
+  tr.sel td{background:#eef3fb} tbody tr{cursor:pointer} tbody tr:hover td{background:#f3f5f8}
+  .gana{color:var(--gana)} .pierde{color:var(--pierde)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap}
+  .tag.no{background:#f6e3df;color:var(--pierde)} .tag.si{background:#dff0e5;color:var(--gana)} .tag.medio{background:#f7edd2;color:var(--meta)}
+  .leyenda{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--suave);margin:4px 0 8px}
+  .leyenda i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+  .leyenda i.pt{width:10px;height:10px;border-radius:50%}
+  .nota{font-size:13px;color:var(--suave);max-width:80ch}
+  select{font:inherit;font-size:14px;padding:6px 10px;border:1px solid var(--linea);border-radius:6px;background:#fff}
+  select:focus-visible{outline:3px solid var(--estr);outline-offset:2px}
+  .tip{position:fixed;pointer-events:none;background:var(--tinta);color:#fff;font-size:13px;padding:7px 10px;border-radius:4px;opacity:0;max-width:290px;z-index:9}
+  .vacio{padding:22px;border:2px dashed var(--linea);border-radius:6px;color:var(--suave)}
+  @media (max-width:640px){ h1{font-size:32px} .cifras b{font-size:24px} }
+</style>
+</head>
+<body>
+<main>
+  <a class="volver" href="index.html">← Arena de bots</a>
+  <h1>¿Se puede sacar 0.1% diario con reglas sencillas?</h1>
+  <p class="sub" id="subtitulo"></p>
+  <div class="veredicto" id="veredicto"></div>
+
+  <h2>Resumen ejecutivo</h2>
+  <ul class="res" id="resumen"></ul>
+
+  <h2>Riesgo contra rendimiento</h2>
+  <p>Cada punto es una regla. Más arriba gana más al año; más a la derecha, su peor caída fue más profunda. La línea punteada es tu meta de 0.1% diario. Ninguna regla la cruza.</p>
+  <div class="caja">
+    <div class="leyenda"><span><i class="pt" style="background:var(--spy)"></i>S&amp;P 500</span><span><i class="pt" style="background:var(--estr)"></i>Apalancamiento con freno</span><span><i class="pt" style="background:#6b4fa0"></i>Factores</span><span><i class="pt" style="background:#1f7a7a"></i>Combinadas</span><span><i style="background:var(--meta)"></i>Meta 0.1% diario</span></div>
+    <svg id="dispersion" width="100%" role="img" aria-label="Rendimiento anual contra peor caída de cada regla"></svg>
+  </div>
+
+  <h2>Las 12 reglas</h2>
+  <p>Declaradas antes de correr nada, con parámetros de libro: freno = salirse a efectivo si el S&amp;P cae bajo su promedio de 200 días; impulso = lo que más subió en 12 meses. Sin comisión (tu cuenta no cobra) y con 0.02% de diferencial por cada peso que se mueve. Haz clic en una fila para ver su gráfica.</p>
+  <div class="caja"><table id="tabla"></table></div>
+  <p class="nota">"Sharpe deflactado" = probabilidad de que su ventaja sobre el S&amp;P no sea suerte, ya descontando que se probaron 12 reglas. Se exige 95% o más para decir que le gana de verdad.</p>
+
+  <h2>$10,000 desde <span id="desde"></span></h2>
+  <p><label for="elige">Regla:</label> <select id="elige"></select></p>
+  <div class="caja">
+    <div class="leyenda"><span><i style="background:var(--estr)"></i><span id="nomSel"></span></span><span><i style="background:var(--spy)"></i>S&amp;P 500</span></div>
+    <svg id="curva" width="100%" role="img" aria-label="Crecimiento de $10,000"></svg>
+    <table id="porPeriodo" style="margin-top:10px"></table>
+  </div>
+
+  <h2>Prueba en vivo desde 2027</h2>
+  <p>Los años 2005–hoy ya se conocen, así que solo son evidencia. La prueba de verdad es con precios que todavía no existen. A partir del 1 de enero de 2027 GitHub actualiza esta sección una vez al día, sin volver a ajustar ninguna regla.</p>
+  <div id="vivo"></div>
+
+  <h2>Matriz de riesgos</h2>
+  <div class="caja"><table id="riesgos"></table></div>
+
+  <p class="nota" style="margin-top:40px">Experimento educativo con dinero simulado y precios reales (Yahoo Finance, con dividendos). No es una recomendación de inversión ni asesoría financiera personalizada. Rendimientos pasados no garantizan rendimientos futuros. No incluye impuestos ni el costo de cambiar pesos a dólares. Generado el <span id="gen"></span>.</p>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+const D = __DATOS__;
+const $ = id => document.getElementById(id);
+const pct = (v, d=1) => v == null ? "—" : (v >= 0 ? "+" : "") + (v*100).toFixed(d) + "%";
+const pctS = (v, d=0) => v == null ? "—" : (v*100).toFixed(d) + "%";
+const cl = v => v == null ? "" : v > 0 ? "gana" : "pierde";
+const fecha = s => new Date(s + "T12:00:00").toLocaleDateString("es-MX", {day:"numeric", month:"short", year:"numeric"});
+const COLOR = {"Referencia":"var(--spy)", "Apalancamiento con freno":"var(--estr)", "Factores":"#6b4fa0", "Combinadas":"#1f7a7a"};
+const R = D.reglas, SPY = R[0], META = D.meta_anual, tip = $("tip");
+function verTip(e, h){ tip.innerHTML = h; tip.style.opacity = 1; tip.style.left = Math.min(e.clientX + 14, innerWidth - 300) + "px"; tip.style.top = (e.clientY + 14) + "px"; }
+function ocultar(){ tip.style.opacity = 0; }
+const etiqueta = r => r === SPY ? `<span class="tag medio">referencia</span>`
+  : r.m.cagr >= META ? `<span class="tag si">llega a la meta</span>`
+  : r.dsr >= .95 ? `<span class="tag si">le gana al S&amp;P</span>`
+  : r.m.exceso > 0 ? `<span class="tag medio">gana, sin prueba</span>` : `<span class="tag no">no le gana</span>`;
+
+// ---------- Encabezado ----------
+const mejor = R.slice(1).reduce((a, b) => b.m.cagr > a.m.cagr ? b : a);
+const ganan = R.slice(1).filter(r => r.m.exceso > 0), sig = R.slice(1).filter(r => r.dsr >= .95);
+$("subtitulo").textContent = `12 reglas fijas, ${fecha(D.ini)} a ${fecha(D.fin)}. Meta: 0.1% por día de bolsa, que equivale a ${pct(META)} al año.`;
+$("veredicto").innerHTML = `<strong>${R.some(r => r.m.cagr >= META) ? "Al menos una regla llega a la meta." : "Ninguna regla llega a 0.1% diario."}</strong>
+  La mejor hizo ${pct(mejor.dia, 3)} por día en promedio (${pct(mejor.m.cagr)} al año), con una caída de ${pctS(mejor.m.caida)} en el camino. ${ganan.length} de 11 le ganaron al S&amp;P en promedio, pero ${sig.length ? sig.length : "ninguna"} con suficiente seguridad para descartar la suerte.
+  <div class="cifras">
+    <div><b>${pct(D.meta_dia, 2)}</b><span>meta diaria (${pct(META, 0)} al año)</span></div>
+    <div><b>${pct(mejor.dia, 3)}</b><span>la mejor regla: ${mejor.nombre}</span></div>
+    <div><b>${pct(SPY.dia, 3)}</b><span>S&amp;P 500 comprar y aguantar</span></div>
+    <div><b class="pierde">−${pctS(mejor.m.caida)}</b><span>peor caída de la mejor regla</span></div>
+  </div>`;
+
+// ---------- Resumen ----------
+const imp2 = R.find(r => r.nombre === "Impulso de sectores 2x con freno"), sp3 = R.find(r => r.nombre === "S&P 500 3x con freno");
+$("resumen").innerHTML = [
+  `<b>0.1% diario no salió con ninguna regla sencilla.</b> Lo más cercano fue el ${mejor.nombre} con ${pct(mejor.m.cagr)} al año, y el Nasdaq se eligió sabiendo que fue el gran ganador de estos 20 años. Ni el S&amp;P con 3 veces de apalancamiento pasó de ${pct(sp3.m.cagr)} al año.`,
+  `<b>Más apalancamiento no es más ganancia, en la misma proporción.</b> Pasar de 1x a 3x llevó el S&amp;P de ${pct(SPY.m.cagr)} a ${pct(sp3.m.cagr)} al año, con un peor año de ${pct(sp3.peor_anio, 0)} (${sp3.peor_anio_n}). Las caídas, los costos del préstamo y los cambios de dirección se comen buena parte.`,
+  `<b>Le ganan al S&amp;P en promedio, pero sin prueba.</b> ${ganan.length} reglas quedaron arriba del S&amp;P en los 20 años, pero ninguna pasa el filtro contra la suerte (Sharpe deflactado de 95%). La mayoría ganó en 2017–2021 y perdió en 2022–hoy.`,
+  `<b>La más interesante: ${imp2.nombre}.</b> ${pct(imp2.m.cagr)} al año contra ${pct(SPY.m.cagr)} del S&amp;P, le ganó en 2005–2016 y en 2022–hoy, y su peor año fue ${pct(imp2.peor_anio, 0)} (${imp2.peor_anio_n}). Perdió en 2017–2021. No es prueba, pero es la candidata con mejor perfil para la prueba en vivo.`,
+  `<b>Lo que sí es realista con bolsa:</b> entre ${pct(SPY.dia, 2)} y ${pct(mejor.dia, 2)} por día en promedio, con años de −30% a −50% en medio. Para buscar 0.1% diario hay que mirar a donde tienes ventaja (tus proyectos), no a la bolsa.`,
+].map(x => `<li>${x}</li>`).join("");
+
+// ---------- Dispersión ----------
+(function(){
+  const svg = $("dispersion"), W = Math.min(svg.clientWidth || 940, 940), H = 400, m = {l:60, r:20, t:20, b:44};
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
+  const xmax = Math.max(...R.map(r => r.m.caida)) + .05, ymax = META + .04;
+  const X = v => m.l + v / xmax * (W - m.l - m.r), Y = v => H - m.b - v / ymax * (H - m.t - m.b);
+  let s = "";
+  for (let v = 0; v <= ymax + 1e-9; v += .05) s += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--linea)"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--suave)">${pctS(v)}</text>`;
+  for (let v = 0; v <= xmax; v += .1) s += `<text x="${X(v)}" y="${H-24}" text-anchor="middle" font-size="12" fill="var(--suave)">${pctS(v)}</text>`;
+  s += `<text x="${(W+m.l)/2}" y="${H-4}" text-anchor="middle" font-size="12" fill="var(--suave)">Peor caída en los 20 años</text>
+        <text transform="translate(14 ${(H-m.b+m.t)/2}) rotate(-90)" text-anchor="middle" font-size="12" fill="var(--suave)">Rendimiento al año</text>
+        <line x1="${m.l}" x2="${W-m.r}" y1="${Y(META)}" y2="${Y(META)}" stroke="var(--meta)" stroke-width="2" stroke-dasharray="7 5"/>
+        <text x="${W-m.r}" y="${Y(META)-8}" text-anchor="end" font-size="13" font-weight="600" fill="var(--meta)">Meta: 0.1% diario (${pct(META,0)} al año)</text>
+        <line x1="${m.l}" x2="${W-m.r}" y1="${Y(SPY.m.cagr)}" y2="${Y(SPY.m.cagr)}" stroke="var(--spy)" stroke-dasharray="2 4"/>`;
+  R.forEach((r, i) => {
+    s += `<circle class="pt" data-i="${i}" cx="${X(r.m.caida)}" cy="${Y(r.m.cagr)}" r="${r === SPY ? 8 : 7}" fill="${COLOR[r.familia]}" stroke="#fff" stroke-width="2"/>`;
+    if (r === SPY || r === mejor || r === imp2) s += `<text x="${X(r.m.caida) > W*.6 ? X(r.m.caida)-11 : X(r.m.caida)+11}" text-anchor="${X(r.m.caida) > W*.6 ? "end" : "start"}" y="${Y(r.m.cagr)-10}" font-size="12" fill="var(--tinta)">${r === SPY ? "S&P 500" : r.nombre}</text>`;
+  });
+  svg.innerHTML = s;
+  svg.querySelectorAll(".pt").forEach(c => { const r = R[+c.dataset.i];
+    c.onmousemove = e => verTip(e, `<b>${r.nombre}</b><br>${pct(r.m.cagr)} al año (${pct(r.dia, 3)} por día)<br>Peor caída: ${pctS(r.m.caida)}`);
+    c.onmouseleave = ocultar; c.onclick = () => elegir(+c.dataset.i); c.style.cursor = "pointer"; });
+})();
+
+// ---------- Tabla ----------
+$("tabla").innerHTML = `<thead><tr><th>Regla</th><th class="n">Al año</th><th class="n">Por día</th><th class="n">vs S&amp;P al año</th><th class="n">Peor caída</th><th class="n">Peor año</th><th class="n">Años en la meta</th><th class="n">Años que le gana al S&amp;P</th><th class="n">Sharpe deflactado</th><th>Veredicto</th></tr></thead><tbody>` +
+  R.map((r, i) => `<tr data-i="${i}"><td><b>${r.nombre}</b><br><span class="nota">${r.nota}</span></td><td class="n">${pct(r.m.cagr)}</td><td class="n">${pct(r.dia, 3)}</td>
+    <td class="n ${r === SPY ? "" : cl(r.m.exceso)}">${r === SPY ? "—" : pct(r.m.exceso)}</td><td class="n">${pctS(r.m.caida)}</td><td class="n">${pct(r.peor_anio, 0)} <span class="nota">${r.peor_anio_n}</span></td>
+    <td class="n">${r.anios_meta} de ${r.n_anios}</td><td class="n">${r === SPY ? "—" : r.anios_gana + " de " + r.n_anios}</td><td class="n">${r === SPY ? "—" : pctS(r.dsr)}</td><td>${etiqueta(r)}</td></tr>`).join("") + `</tbody>`;
+$("tabla").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => elegir(+tr.dataset.i));
+
+// ---------- Curva ----------
+$("desde").textContent = fecha(D.ini);
+$("elige").innerHTML = R.map((r, i) => `<option value="${i}">${r.nombre}</option>`).join("");
+$("elige").onchange = e => elegir(+e.target.value);
+function elegir(i){
+  const r = R[i]; $("elige").value = i; $("nomSel").textContent = r.nombre;
+  $("tabla").querySelectorAll("tbody tr").forEach(tr => tr.classList.toggle("sel", +tr.dataset.i === i));
+  const svg = $("curva"), W = Math.min(svg.clientWidth || 940, 940), H = 300, m = {l:64, r:16, t:14, b:28}, F = D.fechas_curva;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
+  const all = [...r.curva, ...SPY.curva], lmin = Math.log(Math.min(...all) * .9), lmax = Math.log(Math.max(...all) * 1.08);
+  const X = k => m.l + k / (F.length - 1) * (W - m.l - m.r), Y = v => m.t + (lmax - Math.log(v)) / (lmax - lmin) * (H - m.t - m.b);
+  let s = "";
+  [5e3, 1e4, 2e4, 4e4, 8e4, 16e4, 32e4, 64e4].filter(v => Math.log(v) > lmin && Math.log(v) < lmax).forEach(v =>
+    s += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--linea)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--suave)">$${v/1000}k</text>`);
+  F.forEach((f, k) => { if (f.slice(5, 7) === "01" && (k === 0 || F[k-1].slice(0, 4) !== f.slice(0, 4)) && +f.slice(0, 4) % 3 === 0) s += `<text x="${X(k)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--suave)">${f.slice(0,4)}</text>`; });
+  const lin = (c, col) => `<polyline fill="none" stroke="${col}" stroke-width="2" points="${c.map((v, k) => X(k).toFixed(1) + "," + Y(v).toFixed(1)).join(" ")}"/>`;
+  s += lin(SPY.curva, "var(--spy)") + (r === SPY ? "" : lin(r.curva, "var(--estr)"));
+  s += `<line id="cruz" y1="${m.t}" y2="${H-m.b}" stroke="var(--tinta)" opacity="0"/><rect id="zona" x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="transparent"/>`;
+  svg.innerHTML = s;
+  const fmt = v => "$" + Math.round(v).toLocaleString("es-MX");
+  $("zona").onmousemove = e => { const b = svg.getBoundingClientRect(), px = (e.clientX - b.left) / b.width * W;
+    const k = Math.max(0, Math.min(F.length - 1, Math.round((px - m.l) / (W - m.l - m.r) * (F.length - 1))));
+    $("cruz").setAttribute("x1", X(k)); $("cruz").setAttribute("x2", X(k)); $("cruz").setAttribute("opacity", .4);
+    verTip(e, `${fecha(F[k])}<br>${r.nombre}: <b>${fmt(r.curva[k])}</b><br>S&amp;P 500: <b>${fmt(SPY.curva[k])}</b>`); };
+  $("zona").onmouseleave = () => { ocultar(); $("cruz").setAttribute("opacity", 0); };
+  $("porPeriodo").innerHTML = `<tr><th>Periodo</th><th class="n">Regla al año</th><th class="n">S&amp;P al año</th><th class="n">Diferencia</th></tr>` +
+    r.sub.map(p => `<tr><td>${p.periodo}</td><td class="n">${pct(p.cagr)}</td><td class="n">${pct(p.spy)}</td><td class="n ${cl(p.cagr - p.spy)}">${r === SPY ? "—" : pct(p.cagr - p.spy)}</td></tr>`).join("");
+}
+elegir(R.indexOf(imp2));
+
+// ---------- En vivo ----------
+const V = D.vivo;
+$("vivo").innerHTML = !V.dias ? `<div class="vacio">Empieza con el primer día de bolsa de 2027 (lunes 4 de enero). Hasta entonces no hay datos nuevos que medir.</div>`
+  : `<div class="caja"><p style="margin-top:0">${V.dias} días de bolsa en vivo, hasta el ${fecha(V.ultimo)}. S&amp;P 500 en vivo: <b>${pct(V.spy_total)}</b>.</p>
+     <table><tr><th>Regla</th><th class="n">Total en vivo</th><th class="n">Promedio por día</th><th class="n">vs meta 0.1% diario</th><th class="n">vs S&amp;P</th><th class="n">Peor caída</th></tr>
+     ${V.reglas.map(r => `<tr><td>${r.nombre}</td><td class="n ${cl(r.total)}">${pct(r.total)}</td><td class="n">${pct(r.dia, 3)}</td><td class="n ${cl(r.dia - D.meta_dia)}">${pct(r.dia - D.meta_dia, 3)}</td><td class="n ${cl(r.total - V.spy_total)}">${pct(r.total - V.spy_total)}</td><td class="n">${pctS(r.caida)}</td></tr>`).join("")}</table>
+     <p class="nota">Con pocas semanas el resultado es casi pura suerte; hace falta al menos un año para que diga algo.</p></div>`;
+
+// ---------- Riesgos ----------
+const RG = [
+  ["Apalancamiento: caídas más profundas", "Alta", "Alto", "Con 2x y 3x, años como 2008 o 2022 pueden quitar 40% a 50%. El freno ayuda, pero entra tarde en caídas rápidas (marzo de 2020)."],
+  ["Cambios de dirección (falsas alarmas del freno)", "Alta", "Medio", "En mercados de lado el freno sale y entra varias veces, perdiendo un poco cada vez."],
+  ["Sesgo de selección", "Media", "Medio", "El Nasdaq y la lista de ETFs se eligieron hoy, sabiendo qué funcionó."],
+  ["Costos reales mayores", "Media", "Medio", "Se simula 0.02% por movimiento y préstamo a tasa de cetes + 1%. Un apalancamiento real (margen o ETFs 2x/3x) suele costar más."],
+  ["Impuestos y tipo de cambio", "Alta", "Medio", "No se incluyen. Las reglas que mueven más pagan impuestos antes."],
+  ["Disciplina", "Media", "Alto", "Las reglas solo funcionan si se siguen en los años malos, cuando más cuesta."],
+];
+const col = n => n === "Alta" || n === "Alto" ? "no" : n === "Media" || n === "Medio" ? "medio" : "si";
+$("riesgos").innerHTML = `<tr><th>Riesgo</th><th>Probabilidad</th><th>Impacto</th><th>Qué significa</th></tr>` +
+  RG.map(r => `<tr><td><b>${r[0]}</b></td><td><span class="tag ${col(r[1])}">${r[1]}</span></td><td><span class="tag ${col(r[2])}">${r[2]}</span></td><td>${r[3]}</td></tr>`).join("");
+$("gen").textContent = new Date(D.generado).toLocaleString("es-MX");
+</script>
+</body>
+</html>
