@@ -1,36 +1,53 @@
-# Corre la arena de bots cada hora en los servidores de GitHub (no depende de ninguna PC).
-# Solo lee precios pÃºblicos (Yahoo Finance y Binance). No usa claves ni se conecta a ninguna cuenta de inversiÃ³n.
+# Corre la arena de bots en los servidores de GitHub (no depende de ninguna PC).
+# Solo lee precios públicos (Yahoo Finance y Binance). No usa claves ni se conecta a ninguna cuenta de inversión.
+#
+# Reloj propio: el horario de GitHub (cron) es poco confiable en repositorios nuevos, así que cada vuelta
+# se queda trabajando ~5 h 45 min: corre la arena cada 30 minutos y, al terminar, lanza la siguiente vuelta.
+# El cron se queda como respaldo por si la cadena se rompe.
 name: Arena de bots
 
 on:
   schedule:
-    - cron: "7,37 * * * *"       # dos veces por hora (GitHub a veces se retrasa; la arena se pone al corriente sola)
-  workflow_dispatch:            # botÃ³n "Run workflow" para correrla a mano
+    - cron: "7 */3 * * *"        # respaldo: si la cadena se cae, la revive (si GitHub lo dispara)
+  workflow_dispatch:             # botón "Run workflow" para arrancarla a mano
 
 permissions:
-  contents: write               # para guardar el estado y las pÃ¡ginas actualizadas
+  contents: write                # guardar el estado y las páginas
+  actions: write                 # lanzar la siguiente vuelta
 
 concurrency:
   group: arena
-  cancel-in-progress: false     # nunca dos vueltas al mismo tiempo
+  cancel-in-progress: false      # nunca dos vueltas al mismo tiempo; la siguiente espera su turno
 
 jobs:
   correr:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Avanzar la arena
-        run: python arena.py
-      - name: Laboratorio 2 (una vez al día)
-        run: python laboratorio2.py --si-toca
-      - name: Guardar resultados
+      - name: Correr la arena cada 30 minutos durante ~5 h 45 min
         run: |
           git config user.name "arena-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add arena_estado.json vida.html tablero.html examen.html examen_monos.json examen_datos.json laboratorio2.html lab2_meta.json
-          git diff --cached --quiet || git commit -m "Arena: actualizaciÃ³n $(date -u +'%Y-%m-%d %H:%M') UTC"
-          git push
+          fin=$(( $(date +%s) + 345*60 ))
+          while :; do
+            git pull -q --rebase || true
+            python arena.py || echo "La arena falló en esta vuelta; se reintenta en la siguiente."
+            python laboratorio2.py --si-toca || echo "El Laboratorio 2 falló; se reintenta mañana."
+            git add arena_estado.json vida.html tablero.html examen.html examen_monos.json examen_datos.json laboratorio2.html lab2_meta.json
+            git diff --cached --quiet || git commit -q -m "Arena: actualización $(date -u +'%Y-%m-%d %H:%M') UTC"
+            git push -q || (git pull -q --rebase && git push -q) || echo "No se pudo guardar; se reintenta en la siguiente."
+            ahora=$(date +%s)
+            # siguiente minuto :07 o :37 (unos minutos después de que cierra cada vela de Yahoo/Binance)
+            espera=$(( ( (1800 - (ahora - 420) % 1800) ) ))
+            [ $(( ahora + espera )) -ge $fin ] && break
+            sleep $espera
+          done
+      - name: Lanzar la siguiente vuelta
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run arena.yml -R "${{ github.repository }}"
