@@ -42,6 +42,7 @@ COMISION  = 0.0010
 DESLIZ    = 0.0005
 MULTA     = 0.0005               # multa por flojo: 0.05% de su dinero...
 MULTA_H   = 3                    # ...cada 3 horas seguidas sin operar (solo cuentan horas con su mercado abierto)
+MULTAS_ACTIVAS = True            # el examen las apaga: la multa es regla del juego, no un costo real
 COPIAS    = 3                    # intentos diarios de copiarle algo a un bot que va mejor
 MUERTE    = 0.20                 # muere al llegar a -80% (le queda 20% de su capital)
 LUTO_H    = 24                   # horas entre una muerte y el nacimiento del reemplazo
@@ -408,6 +409,7 @@ def paso_evolutivo(bot, D, i, t, precios):
     antes = len(bot["operaciones"])
     _paso_evolutivo(bot, D, i, t, precios)
     mem = bot["mem"]
+    if not MULTAS_ACTIVAS: return
     if len(bot["operaciones"]) > antes: mem["sin_operar"] = 0; return
     if not any(abierto(D, s, i) for s in bot["genoma"]["monedas"]): return   # su mercado está cerrado: no cuenta
     mem["sin_operar"] = mem.get("sin_operar", 0) + 1
